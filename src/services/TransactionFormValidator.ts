@@ -67,7 +67,7 @@ export class TransactionFormValidator {
       return errors;
     }
 
-    const numericAmount = parseInt(amount);
+    const numericAmount = parseFloat(amount);
 
     if (isNaN(numericAmount)) {
       errors.push({
@@ -146,7 +146,7 @@ export class TransactionFormValidator {
     // Only validate splits if amount is valid
     let splitErrors: ValidationError[] = [];
     if (amountErrors.length === 0 && amount) {
-      const numericAmount = parseInt(amount);
+      const numericAmount = parseFloat(amount);
       if (!isNaN(numericAmount) && numericAmount > 0) {
         splitErrors = this.validateSplits(splits, numericAmount);
       }

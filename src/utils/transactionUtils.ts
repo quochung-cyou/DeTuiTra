@@ -123,7 +123,8 @@ export const formatNumber = (amount: number): string => {
  * Sanitize amount input to allow only digits and negative sign
  */
 export const sanitizeAmountInput = (value: string): string => {
-  value = value.replace(/[^-\d.]/g, '');
+  // iOS decimal keypad types "," instead of "." in some locales (e.g. vi-VN)
+  value = value.replace(/,/g, '.').replace(/[^-\d.]/g, '');
 
   if (value.startsWith('-')) {
     const rest = value.substring(1).replace(/-/g, '');
