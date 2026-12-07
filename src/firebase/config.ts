@@ -16,11 +16,29 @@ const defaultConfig = {
   measurementId: "G-JVR230KBQV"
 };
 
+// Resolve authDomain at runtime so Google sign-in works on any Firebase Hosting
+// domain (firebaseapp.com, web.app, preview channels, or custom domains).
+// Using the site origin as authDomain keeps the auth iframe first-party, which
+// is required now that browsers block third-party storage/cookies.
+const resolveAuthDomain = (): string => {
+  if (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) {
+    return import.meta.env.VITE_FIREBASE_AUTH_DOMAIN;
+  }
+  if (typeof window === 'undefined') {
+    return defaultConfig.authDomain;
+  }
+  const { hostname } = window.location;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return defaultConfig.authDomain;
+  }
+  return hostname;
+};
+
 // Your web app's Firebase configuration with fallbacks to default values
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || defaultConfig.apiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || defaultConfig.authDomain,
+  authDomain: resolveAuthDomain(),
   databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || defaultConfig.databaseURL,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || defaultConfig.projectId,
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || defaultConfig.storageBucket,
