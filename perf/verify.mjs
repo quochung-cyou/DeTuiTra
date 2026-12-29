@@ -95,7 +95,7 @@ await A.page.waitForSelector('[role=dialog] input'); await A.page.waitForTimeout
 const desc = 'VERIFY-' + Date.now() % 100000;
 await A.page.fill('[role=dialog] input[placeholder="Nhập mô tả giao dịch"]', desc);
 await A.page.getByRole('button', { name: '100.000', exact: true }).tap();
-await A.page.getByRole('button', { name: 'Chia đều', exact: true }).tap();
+// even mode is the default and splits live as soon as the total is set (no button to press)
 await A.page.waitForTimeout(300);
 await A.page.locator('[role=dialog]').getByRole('button', { name: 'Thêm giao dịch', exact: true }).tap();
 await A.page.waitForFunction((d) => { const w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.nodeValue.includes(d)) return true; return false; }, desc, { timeout: 20000 });
