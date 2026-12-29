@@ -43,3 +43,14 @@
   .fx-bob, .fx-sparkle, .sheet-up { animation: none; }
   .letter-in { animation: none; opacity: 1; }
 }
+
+/* A form field that needs attention: pulses a red ring once and wobbles a little */
+@keyframes field-flash {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--destructive) / 0); transform: none; }
+  15% { box-shadow: 0 0 0 4px hsl(var(--destructive) / 0.35); transform: translateX(-5px); }
+  35% { transform: translateX(5px); }
+  55% { box-shadow: 0 0 0 4px hsl(var(--destructive) / 0.35); transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+.field-flash { animation: field-flash 0.9s ease-in-out 2; border-radius: 1.75rem; }
+@media (prefers-reduced-motion: reduce) { .field-flash { animation: none; box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.45); } }

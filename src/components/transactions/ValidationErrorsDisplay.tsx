@@ -27,7 +27,7 @@ export function ValidationErrorsDisplay({
     <ValidationWarning 
       errors={validationErrors} 
       onDismiss={onDismiss}
-      className={`sticky top-0 z-20 ${className || ''}`}
+      className={className}
     />
   );
 }
