@@ -6,7 +6,7 @@ interface TransactionSheetHeaderProps {
 
 export function TransactionSheetHeader({ fundName }: TransactionSheetHeaderProps) {
   return (
-    <div className="px-6 pb-1 pt-6 short:pt-4">
+    <div className="relative z-20 shrink-0 border-b border-border/60 bg-background px-6 pb-3 pt-6 short:pt-4">
       <SheetHeader>
         <SheetTitle className="text-2xl font-extrabold tracking-tight">Thêm giao dịch mới</SheetTitle>
         <SheetDescription>

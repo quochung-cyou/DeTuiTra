@@ -5,6 +5,7 @@ import { resolveCustom, splitsFromEntries } from "@/utils/splitExplain";
 import { commonCurrencies, type Currency } from "../AmountInput/CurrencySelector";
 import { CustomOptions, type KnownTotal } from "./CustomOptions";
 import { CustomResult } from "./CustomResult";
+import { AmountPad } from "./AmountPad";
 import { CustomRow, type Role } from "./CustomRow";
 import type { SplitSectionProps } from "./types";
 
@@ -12,7 +13,11 @@ const VND = commonCurrencies[0];
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const num = (n: number) => formatNumberWithSeparators(r2(n));
 const byCode = (code: string): Currency => commonCurrencies.find((c) => c.code === code) ?? VND;
-const stepsFor = (code: string, rate: number | null) => (code === "VND" ? [10000, 50000, 100000, 200000, 500000, 1000000] : rate && rate < 1000 ? [100, 500, 1000, 5000, 10000, 50000] : [1, 5, 10, 50, 100, 500]);
+/** quick buttons per currency size: "add" chips and "set to" chips */
+const padFor = (code: string, rate: number | null): { steps: number[]; sets: number[] } =>
+  code === "VND" ? { steps: [10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000], sets: [50000, 100000, 200000, 500000, 1000000] }
+    : rate && rate < 1000 ? { steps: [100, 500, 1000, 2000, 5000, 10000, 50000, 100000], sets: [1000, 5000, 10000, 50000, 100000] }
+      : { steps: [1, 2, 5, 10, 20, 50, 100, 200, 500], sets: [5, 10, 20, 50, 100] };
 
 /**
  * Custom split. Every person (you too) has a role, a currency of their own and an amount, built with chips or typed.
@@ -104,6 +109,9 @@ export function CustomSplit({ memberUsers, splits, currentUserId, currency, repl
   const waiting = ids.some((id) => (typed[id] ?? 0) !== 0 && rateOf(codeOf(id)).value === null) || (known.on && !defRate);
   const notes = Object.fromEntries(ids.filter((id) => (typed[id] ?? 0) !== 0 && codeOf(id) !== "VND" && (id !== me || !meAuto)).map((id) => [id, `${num(Math.abs(typed[id]))} ${codeOf(id)}`]));
   const member = (id: string) => memberUsers.find((m) => m.id === id)!;
+  // the quick buttons act on the selected person (never on your own line while it balances itself)
+  const activeId = active && ids.includes(active) ? active : others[0];
+  const padTarget = activeId && !(activeId === me && meAuto) ? activeId : others[0];
 
   const row = (id: string) => {
     const isMe = id === me;
@@ -112,13 +120,14 @@ export function CustomSplit({ memberUsers, splits, currentUserId, currency, repl
     const rate = rateOf(code).value;
     const auto = known.on && res.pool.includes(id) && res.poolShare > 0 ? num(res.poolShare / (rate ?? 1)) : undefined;
     const text = code === "VND" ? (mag > 0 ? formatNumberWithSeparators(mag) : "") : draft?.id === id ? draft.text : mag > 0 ? String(mag) : "";
+    const converted = code !== "VND" && mag > 0 && rate ? `≈ ${formatNumberWithSeparators(Math.round(mag * rate))} ₫ (1 ${code} = ${num(rate)} ₫)` : undefined;
     return (
       <CustomRow
-        key={id} member={member(id)} role={roleOf(id)} magnitude={mag} text={text} auto={auto} open={active === id}
-        currency={byCode(code)} steps={stepsFor(code, rate)} zeros={code === "VND"} disabled={rate === null}
+        key={id} member={member(id)} role={roleOf(id)} magnitude={mag} text={text} auto={auto} selected={activeId === id} converted={converted}
+        currency={byCode(code)} disabled={rate === null}
         self={isMe ? { auto: meAuto, onAuto: (on) => set({ meAuto: on }), valueText: mySplit === 0 ? "0 ₫" : `${mySplit > 0 ? "+" : "−"}${formatNumberWithSeparators(Math.abs(mySplit))} ₫`, tone: mySplit > 0 ? "plus" : mySplit < 0 ? "minus" : "zero" } : undefined}
         onCurrency={(c) => set({ curOf: { ...curOf, [id]: c.code } })}
-        onFocus={() => setActive(id)}
+        onSelect={() => setActive(id)}
         onBlur={() => setDraft(null)}
         onRole={(r) => { setRoles((p) => ({ ...p, [id]: r })); setActive(id); if (mag > 0) commit(id, mag, r); }}
         onText={(t) => {
@@ -126,7 +135,6 @@ export function CustomSplit({ memberUsers, splits, currentUserId, currency, repl
           setDraft({ id, text: clean });
           commit(id, parseFloat(clean) || 0, roleOf(id));
         }}
-        onMagnitude={(n) => { setDraft(null); commit(id, n, roleOf(id)); }}
       />
     );
   };
@@ -136,7 +144,7 @@ export function CustomSplit({ memberUsers, splits, currentUserId, currency, repl
       <CustomOptions
         defaultCurrency={defaultCur} onDefaultCurrency={(c) => set({ defaultCur: c })}
         rates={foreignCodes.map((c) => ({ currency: byCode(c), rate: rateOf(c) }))}
-        known={known} onKnown={(k) => set({ known: k })} steps={stepsFor(defaultCur.code, defRate)}
+        known={known} onKnown={(k) => set({ known: k })} steps={padFor(defaultCur.code, defRate).steps}
         rest={toDefault(res.rest)} poolSize={res.pool.length + (known.meIn ? 1 : 0)} poolShare={toDefault(res.poolShare)}
       />
 
@@ -151,6 +159,14 @@ export function CustomSplit({ memberUsers, splits, currentUserId, currency, repl
       {waiting && <p className={cn("text-center text-xs text-muted-foreground")}>Đang chờ tỷ giá...</p>}
 
       <CustomResult members={memberUsers} splits={splits} meId={me} notes={notes} />
+
+      {padTarget && (
+        <AmountPad
+          name={member(padTarget).displayName} code={codeOf(padTarget)} value={Math.abs(typed[padTarget] ?? 0)} tone={roleOf(padTarget)}
+          {...padFor(codeOf(padTarget), rateOf(codeOf(padTarget)).value)} zeros={codeOf(padTarget) === "VND"} disabled={rateOf(codeOf(padTarget)).value === null}
+          onChange={(n) => { setDraft(null); commit(padTarget, n, roleOf(padTarget)); }}
+        />
+      )}
     </div>
   );
 }

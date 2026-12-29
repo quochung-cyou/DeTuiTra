@@ -89,6 +89,27 @@ check('manual rate: 10 EUR at 27.000 = 270.000 ₫', /−270\.000 ₫/.test(awai
 const d4 = 'EUR-' + (Date.now() % 100000); await save(d4); const t4 = await saved(d4);
 check('manual-rate transaction saved', !!t4 && t4.amount === 270000 && t4.currencyCode === 'EUR' && sumZero(t4), t4 ? `${t4.amount} ${t4.currencyCode}` : 'not found');
 
+// ---------- 5. a different currency for each person (20 USD for one, 100.000 ₫ for another)
+await openSheet(); await mode('Tùy chỉnh');
+check('custom: "Xóa" is outside the chips, on the left', (await rows().first().getByRole('group', { name: 'Nút bấm số tiền nhanh' }).locator('button').first().innerText()) === 'Xóa');
+await rows().nth(0).getByRole('combobox').click(); await page.getByRole('option', { name: 'USD' }).first().click(); await page.waitForTimeout(1000);
+await rows().nth(0).locator('input').fill('20'); await rows().nth(1).locator('input').fill('100000'); await page.waitForTimeout(500);
+await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/7-per-person-currency.png` });
+const r5 = await result();
+check('per-person currency: 20 USD (500.000) + 100.000 ₫, me +600.000', /−500\.000 ₫/.test(r5) && /−100\.000 ₫/.test(r5) && /\+600\.000 ₫/.test(r5) && /20 USD/.test(r5), r5.slice(0, 150));
+const d5 = 'MIXED-' + (Date.now() % 100000); await save(d5); const t5 = await saved(d5);
+check('mixed currencies saved in VND with a note in the description', !!t5 && t5.amount === 600000 && sumZero(t5) && /\(gồm 20 USD\)/.test(t5.description), t5 ? `${t5.amount} ${t5.description}` : 'not found');
+
+// ---------- 6. my own line by hand, the check card, and pushing the gap back
+await openSheet(); await mode('Tùy chỉnh');
+await rows().nth(0).locator('input').fill('150000');
+await form.getByRole('switch', { name: 'Dòng của bạn tự cân bằng' }).click(); await page.waitForTimeout(400);
+await rows().nth(0).getByRole('radio', { name: 'Được trả' }).click(); await rows().nth(0).locator('input').fill('50000'); await page.waitForTimeout(500);
+await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/8-me-manual-gap.png` });
+check('own line by hand: a gap of 100.000 is reported', /Chưa khớp[^]*100\.000/.test(await form.innerText()));
+await page.getByRole('button', { name: 'Dồn phần lệch vào dòng của tôi' }).click(); await page.waitForTimeout(500);
+check('pushing the gap back balances it (me +150.000, no warning)', /Bạn được trả[^+]*\+150\.000/.test(await result()) && (await page.getByText('Chưa khớp').count()) === 0);
+
 // the mode is remembered
 await openSheet();
 check('mode is remembered between visits', (await page.getByRole('radio', { name: 'Tùy chỉnh' }).getAttribute('aria-checked')) === 'true');

@@ -3,7 +3,6 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { CurrencySelector, type Currency } from "../AmountInput/CurrencySelector";
-import { AmountChips } from "./AmountChips";
 import type { SplitMember } from "./types";
 
 export type Role = "debt" | "credit";
@@ -26,24 +25,24 @@ interface Props {
   text: string;
   currency: Currency;
   onCurrency: (c: Currency) => void;
-  open: boolean;
+  /** this row is the one the quick buttons act on */
+  selected: boolean;
   disabled: boolean;
-  steps: number[];
-  zeros: boolean;
+  /** "≈ 500.000 ₫" for a foreign amount */
+  converted?: string;
   /** filled in automatically from "chia phần còn lại" (shown as a hint until the user types a number) */
   auto?: string;
-  onFocus: () => void;
+  onSelect: () => void;
   onRole: (r: Role) => void;
   onText: (text: string) => void;
   onBlur: () => void;
-  onMagnitude: (n: number) => void;
 }
 
-/** One person: role (Nợ tiền by default), currency, amount, and while selected the tap-to-add chips. */
-export function CustomRow({ member, self, role, magnitude, text, currency, onCurrency, open, disabled, steps, zeros, auto, onFocus, onRole, onText, onBlur, onMagnitude }: Props) {
+/** One person on three clear lines: who (+ role, currency), the amount in a full-width field, and what it converts to. */
+export function CustomRow({ member, self, role, magnitude, text, currency, onCurrency, selected, disabled, converted, auto, onSelect, onRole, onText, onBlur }: Props) {
   const typing = !self || !self.auto;
   return (
-    <li className={cn("rounded-2xl border bg-card p-3", open && typing ? "border-primary/40" : "border-border")}>
+    <li onClick={onSelect} className={cn("rounded-2xl border bg-card p-3", selected && typing ? "border-primary ring-1 ring-primary/30" : "border-border")}>
       <div className="flex items-center gap-3">
         <Avatar className="h-9 w-9 shrink-0">
           <AvatarImage src={member.photoURL} alt="" />
@@ -61,30 +60,37 @@ export function CustomRow({ member, self, role, magnitude, text, currency, onCur
       </div>
 
       {self?.auto ? (
-        <p className={cn("mt-2 text-right text-base font-bold num", self.tone === "plus" ? "text-success" : self.tone === "minus" ? "text-destructive" : "text-muted-foreground")}>{self.valueText}</p>
+        <p className={cn("mt-2 text-right text-xl font-bold num", self.tone === "plus" ? "text-success" : self.tone === "minus" ? "text-destructive" : "text-muted-foreground")}>{self.valueText}</p>
       ) : (
         <>
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex items-center justify-between gap-2">
             <div role="radiogroup" aria-label={`Vai của ${member.displayName}`} className="grid shrink-0 grid-cols-2 rounded-full bg-muted p-0.5 text-xs font-semibold">
               {(["debt", "credit"] as Role[]).map((r) => (
                 <button
                   key={r} type="button" role="radio" aria-checked={role === r} onClick={() => onRole(r)}
-                  className={cn("press rounded-full px-2.5 py-1.5", role === r ? (r === "debt" ? "bg-destructive text-destructive-foreground" : "bg-success text-primary-foreground") : "text-muted-foreground")}
+                  className={cn("press rounded-full px-3 py-1.5", role === r ? (r === "debt" ? "bg-destructive text-destructive-foreground" : "bg-success text-primary-foreground") : "text-muted-foreground")}
                 >
                   {r === "debt" ? "Nợ tiền" : "Được trả"}
                 </button>
               ))}
             </div>
             <CurrencySelector compact selectedCurrency={currency} onCurrencyChange={onCurrency} label={`Đơn vị tiền của ${member.displayName}`} />
+          </div>
+          <div className="relative mt-2">
             <Input
               inputMode="decimal" placeholder={auto ?? "0"} disabled={disabled} aria-label={`Số tiền của ${member.displayName}`}
-              value={text} onFocus={onFocus} onBlur={onBlur} onChange={(e) => onText(e.target.value)}
+              value={text} onFocus={onSelect} onBlur={onBlur} onChange={(e) => onText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.currentTarget.closest("li")?.nextElementSibling?.querySelector("input") as HTMLInputElement | null)?.focus(); } }}
-              className={cn("h-11 min-w-0 flex-1 text-right text-base font-semibold num", magnitude > 0 && (role === "debt" ? "text-destructive" : "text-success"))}
+              className={cn("h-14 w-full pl-4 pr-10 text-right text-2xl font-extrabold tracking-tight num", magnitude > 0 && (role === "debt" ? "text-destructive" : "text-success"))}
             />
+            <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-lg font-bold text-muted-foreground">{currency.symbol}</span>
           </div>
-          {auto && <p className="mt-1 text-right text-[11px] text-muted-foreground">tự chia phần còn lại</p>}
-          {open && !disabled && <AmountChips value={magnitude} tone={role} steps={steps} zeros={zeros} onChange={onMagnitude} />}
+          {(converted || auto) && (
+            <p className="mt-1 flex justify-between gap-2 text-xs text-muted-foreground">
+              <span>{auto ? "tự chia phần còn lại" : ""}</span>
+              <span className="num">{converted}</span>
+            </p>
+          )}
         </>
       )}
     </li>
