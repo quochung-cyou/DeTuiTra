@@ -1,124 +1,156 @@
 import { useEffect, useRef, useState } from "react";
 import { cn, formatNumberWithSeparators } from "@/lib/utils";
+import { useRates } from "@/hooks/useRates";
 import { resolveCustom, splitsFromEntries } from "@/utils/splitExplain";
-import { commonCurrencies } from "../AmountInput/CurrencySelector";
+import { commonCurrencies, type Currency } from "../AmountInput/CurrencySelector";
+import { CustomOptions, type KnownTotal } from "./CustomOptions";
 import { CustomResult } from "./CustomResult";
 import { CustomRow, type Role } from "./CustomRow";
-import { CustomTotalCard, type KnownTotal } from "./CustomTotalCard";
 import type { SplitSectionProps } from "./types";
 
 const VND = commonCurrencies[0];
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const fx = (n: number) => formatNumberWithSeparators(r2(n));
+const num = (n: number) => formatNumberWithSeparators(r2(n));
+const byCode = (code: string): Currency => commonCurrencies.find((c) => c.code === code) ?? VND;
+const stepsFor = (code: string, rate: number | null) => (code === "VND" ? [10000, 50000, 100000, 200000, 500000, 1000000] : rate && rate < 1000 ? [100, 500, 1000, 5000, 10000, 50000] : [1, 5, 10, 50, 100, 500]);
 
 /**
- * Custom split, any currency. Per other person: a role (Nợ tiền by default), an amount built with chips or typed
- * (cents allowed for foreign currencies). With a known bill total, people without an amount share what is left.
- * Your own line is computed so everything adds to 0. The form receives exactly what the even split gives it:
- * the foreign total, the VND total and VND splits. `typed` (signed, in the chosen currency) is the source of truth
- * while editing; splits written by anything else (AI, the even mode) are read back into it.
+ * Custom split. Every person (you too) has a role, a currency of their own and an amount, built with chips or typed.
+ * Your line balances itself by default; switch that off to set it by hand, the check card then shows any gap.
+ * With a known bill total, people without an amount share the remainder. Everything is computed in VND (each row's
+ * amount × that currency's rate); the form gets the VND splits plus the bill in the single currency used, or in VND.
+ * `typed` (signed, in the row's currency) is the source of truth while editing; splits written by something else
+ * (AI, the even mode) are read back into it.
  */
-export function CustomSplit({ memberUsers, splits, currentUserId, currency, replaceSplits, setAmount, onCurrencyChange, rate }: SplitSectionProps) {
-  const cur = currency ?? VND;
-  const isVnd = cur.code === "VND";
-  const step = isVnd ? 1 : 0.01;
-  const others = memberUsers.filter((m) => m.id !== currentUserId).map((m) => m.id);
+export function CustomSplit({ memberUsers, splits, currentUserId, currency, replaceSplits, setAmount, onCurrencyChange, onNote }: SplitSectionProps) {
+  const me = currentUserId;
+  const others = memberUsers.filter((m) => m.id !== me).map((m) => m.id);
+  const ids = me ? [me, ...others] : others;
 
+  const [defaultCur, setDefaultCur] = useState<Currency>(currency ?? VND);
+  const [curOf, setCurOf] = useState<Record<string, string>>({});
   const [typed, setTyped] = useState<Record<string, number>>({});
   const [roles, setRoles] = useState<Record<string, Role>>({});
+  const [meAuto, setMeAuto] = useState(true);
   const [known, setKnown] = useState<KnownTotal>({ on: false, text: "", meIn: true });
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
   const [active, setActive] = useState<string | undefined>(others[0]);
   const lastPushed = useRef<string | null>(null);
 
-  const resolve = (t: Record<string, number>, k: KnownTotal) =>
-    resolveCustom({ typed: t, others, roles, total: k.on ? parseFloat(k.text) || 0 : null, meIn: k.meIn, step });
+  const codeOf = (id: string) => curOf[id] ?? defaultCur.code;
+  const rateOf = useRates([defaultCur.code, ...Object.values(curOf)]);
+  const vndOf = (id: string, t = typed) => Math.round((t[id] ?? 0) * (rateOf(codeOf(id)).value ?? 0));
+  const defRate = rateOf(defaultCur.code).value;
 
-  /** write the result into the form: VND splits, the foreign total as `amount`, and its VND value */
-  const push = (t: Record<string, number>, k: KnownTotal) => {
-    if (!currentUserId || !rate.value) return;
-    const res = resolve(t, k);
-    const vnd = Object.fromEntries(others.map((id) => [id, Math.round(res.amounts[id] * rate.value!)]));
-    const { splits: sp, total } = splitsFromEntries(vnd, [currentUserId, ...others], currentUserId);
-    // money that moves, in the chosen currency: everything positive, my own balancing line included
-    const moving = others.reduce((a, id) => a + Math.max(0, res.amounts[id]), 0) + Math.max(0, -others.reduce((a, id) => a + res.amounts[id], 0));
-    const billFx = k.on ? Math.max(parseFloat(k.text) || 0, moving) : sp.reduce((a, s) => a + Math.max(0, s.amount), 0) / rate.value;
+  type State = { typed: Record<string, number>; known: KnownTotal; meAuto: boolean; curOf: Record<string, string>; defaultCur: Currency };
+  const now = (): State => ({ typed, known, meAuto, curOf, defaultCur });
+
+  /** write the result into the form */
+  const push = (s: State) => {
+    if (!me) return;
+    const rate = (id: string) => rateOf(s.curOf[id] ?? s.defaultCur.code).value;
+    const vnd = (id: string) => Math.round((s.typed[id] ?? 0) * (rate(id) ?? 0));
+    const dRate = rateOf(s.defaultCur.code).value;
+    const totalVnd = s.known.on && dRate ? Math.round((parseFloat(s.known.text) || 0) * dRate) : null;
+    const res = resolveCustom({ typed: Object.fromEntries(others.map((id) => [id, vnd(id)])), others, roles, total: totalVnd, meIn: s.known.meIn, step: 1 });
+    const entries: Record<string, number> = { ...res.amounts, ...(s.meAuto ? {} : { [me]: vnd(me) }) };
+    const { splits: sp, total } = splitsFromEntries(entries, ids, me, s.meAuto);
+    const billVnd = totalVnd !== null ? Math.max(totalVnd, total) : total;
+
+    const used = new Set(ids.filter((id) => (id === me ? !s.meAuto && (s.typed[id] ?? 0) !== 0 : (entries[id] ?? 0) !== 0)).map((id) => s.curOf[id] ?? s.defaultCur.code));
+    if (totalVnd !== null) used.add(s.defaultCur.code);
+    const single = used.size === 1 ? [...used][0] : used.size === 0 ? s.defaultCur.code : null;
+    const singleRate = single && single !== "VND" ? rateOf(single).value : null;
+    const asForeign = single !== null && single !== "VND" && singleRate;
+
     lastPushed.current = JSON.stringify(sp);
     replaceSplits(sp);
-    setAmount(billFx > 0 ? String(r2(billFx)) : "");
-    onCurrencyChange(cur, billFx > 0 ? (k.on ? Math.round(billFx * rate.value) : total) : null);
+    setAmount(billVnd > 0 ? String(asForeign ? r2(billVnd / singleRate) : billVnd) : "");
+    onCurrencyChange(asForeign ? byCode(single) : VND, billVnd > 0 ? billVnd : null);
+    const foreignParts = ids.filter((id) => (s.typed[id] ?? 0) !== 0 && (s.curOf[id] ?? s.defaultCur.code) !== "VND" && (id !== me || !s.meAuto))
+      .map((id) => `${num(Math.abs(s.typed[id]))} ${s.curOf[id] ?? s.defaultCur.code}`);
+    onNote(single === null && foreignParts.length ? `(gồm ${foreignParts.join(" + ")})` : "");
   };
 
-  // read back splits written by something else (even mode, AI): they are VND, `typed` is in the chosen currency
+  // read back splits written by something else (even mode, AI): VND in, the default currency out
   useEffect(() => {
-    if (!rate.value || !currentUserId) return;
+    if (!me || !defRate) return;
     const sig = JSON.stringify(splits);
     if (sig === lastPushed.current) return;
     lastPushed.current = sig;
-    setTyped(Object.fromEntries(others.map((id) => [id, r2((splits.find((s) => s.userId === id)?.amount ?? 0) / rate.value!)])));
+    setCurOf({}); setMeAuto(true);
+    setTyped(Object.fromEntries(others.map((id) => [id, r2((splits.find((s) => s.userId === id)?.amount ?? 0) / defRate)])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [splits, rate.value]);
+  }, [splits, defRate]);
 
-  // another currency or a new rate: the same numbers, converted again
+  // a currency or a rate changed: the same numbers, converted again
+  const rateSig = [defaultCur.code, ...Object.values(curOf)].map((c) => `${c}:${rateOf(c).value}`).join("|");
   useEffect(() => {
-    if (rate.value && (known.on || Object.values(typed).some((v) => v !== 0))) push(typed, known);
+    if (Object.values(typed).some((v) => v !== 0) || known.on) push(now());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rate.value, cur.code]);
+  }, [rateSig]);
 
-  if (!currentUserId) return null;
-  const res = resolve(typed, known);
+  if (!me) return null;
+  const set = (patch: Partial<State>) => { const next = { ...now(), ...patch }; if (patch.typed) setTyped(patch.typed); if (patch.known) setKnown(patch.known); if (patch.meAuto !== undefined) setMeAuto(patch.meAuto); if (patch.curOf) setCurOf(patch.curOf); if (patch.defaultCur) setDefaultCur(patch.defaultCur); push(next); };
   const roleOf = (id: string): Role => ((typed[id] ?? 0) < 0 ? "debt" : (typed[id] ?? 0) > 0 ? "credit" : roles[id] ?? "debt");
-  const commit = (id: string, magnitude: number, role: Role) => {
-    const next = { ...typed, [id]: (role === "debt" ? -1 : 1) * Math.max(0, magnitude) };
-    setTyped(next);
-    push(next, known);
-  };
-  const changeKnown = (k: KnownTotal) => { setKnown(k); push(typed, k); };
+  const commit = (id: string, magnitude: number, role: Role) => set({ typed: { ...typed, [id]: (role === "debt" ? -1 : 1) * Math.max(0, magnitude) } });
 
-  const meVnd = splits.find((s) => s.userId === currentUserId)?.amount ?? 0;
-  const sum = rate.value ? splits.reduce((a, s) => a + Math.max(0, s.amount), 0) / rate.value : 0;
-  const big = !isVnd && !!rate.value && rate.value < 1000; // JPY, KRW, THB…
-  const steps = isVnd ? [10000, 50000, 100000, 200000, 500000, 1000000] : big ? [100, 500, 1000, 5000, 10000, 50000] : [1, 5, 10, 50, 100, 500];
-  const waiting = !rate.value;
+  const totalVndKnown = known.on && defRate ? Math.round((parseFloat(known.text) || 0) * defRate) : null;
+  const res = resolveCustom({ typed: Object.fromEntries(others.map((id) => [id, vndOf(id)])), others, roles, total: totalVndKnown, meIn: known.meIn, step: 1 });
+  const toDefault = (vnd: number) => (defRate ? vnd / defRate : 0);
+  const mySplit = splits.find((s) => s.userId === me)?.amount ?? 0;
+  const gap = Math.round(splits.reduce((a, s) => a + s.amount, 0));
+  const foreignCodes = [...new Set([defaultCur.code, ...ids.map(codeOf)])].filter((c) => c !== "VND");
+  const waiting = ids.some((id) => (typed[id] ?? 0) !== 0 && rateOf(codeOf(id)).value === null) || (known.on && !defRate);
+  const notes = Object.fromEntries(ids.filter((id) => (typed[id] ?? 0) !== 0 && codeOf(id) !== "VND" && (id !== me || !meAuto)).map((id) => [id, `${num(Math.abs(typed[id]))} ${codeOf(id)}`]));
+  const member = (id: string) => memberUsers.find((m) => m.id === id)!;
+
+  const row = (id: string) => {
+    const isMe = id === me;
+    const code = codeOf(id);
+    const mag = Math.abs(typed[id] ?? 0);
+    const rate = rateOf(code).value;
+    const auto = known.on && res.pool.includes(id) && res.poolShare > 0 ? num(res.poolShare / (rate ?? 1)) : undefined;
+    const text = code === "VND" ? (mag > 0 ? formatNumberWithSeparators(mag) : "") : draft?.id === id ? draft.text : mag > 0 ? String(mag) : "";
+    return (
+      <CustomRow
+        key={id} member={member(id)} role={roleOf(id)} magnitude={mag} text={text} auto={auto} open={active === id}
+        currency={byCode(code)} steps={stepsFor(code, rate)} zeros={code === "VND"} disabled={rate === null}
+        self={isMe ? { auto: meAuto, onAuto: (on) => set({ meAuto: on }), valueText: mySplit === 0 ? "0 ₫" : `${mySplit > 0 ? "+" : "−"}${formatNumberWithSeparators(Math.abs(mySplit))} ₫`, tone: mySplit > 0 ? "plus" : mySplit < 0 ? "minus" : "zero" } : undefined}
+        onCurrency={(c) => set({ curOf: { ...curOf, [id]: c.code } })}
+        onFocus={() => setActive(id)}
+        onBlur={() => setDraft(null)}
+        onRole={(r) => { setRoles((p) => ({ ...p, [id]: r })); setActive(id); if (mag > 0) commit(id, mag, r); }}
+        onText={(t) => {
+          const clean = code === "VND" ? t.replace(/\D/g, "") : t.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+          setDraft({ id, text: clean });
+          commit(id, parseFloat(clean) || 0, roleOf(id));
+        }}
+        onMagnitude={(n) => { setDraft(null); commit(id, n, roleOf(id)); }}
+      />
+    );
+  };
 
   return (
     <div className="space-y-3">
-      <CustomTotalCard
-        currency={cur} rate={rate} onCurrency={(c) => onCurrencyChange(c, null)} sum={sum} known={known} onKnown={changeKnown}
-        steps={steps} zeros={isVnd} rest={res.rest} poolSize={res.pool.length + (known.meIn ? 1 : 0)} poolShare={res.poolShare}
+      <CustomOptions
+        defaultCurrency={defaultCur} onDefaultCurrency={(c) => set({ defaultCur: c })}
+        rates={foreignCodes.map((c) => ({ currency: byCode(c), rate: rateOf(c) }))}
+        known={known} onKnown={(k) => set({ known: k })} steps={stepsFor(defaultCur.code, defRate)}
+        rest={toDefault(res.rest)} poolSize={res.pool.length + (known.meIn ? 1 : 0)} poolShare={toDefault(res.poolShare)}
       />
 
-      <ul className="space-y-1.5">
-        {memberUsers.filter((m) => m.id !== currentUserId).map((m) => {
-          const role = roleOf(m.id);
-          const mag = Math.abs(typed[m.id] ?? 0);
-          const auto = known.on && res.pool.includes(m.id) && res.poolShare > 0 ? fx(res.poolShare) : undefined;
-          const text = isVnd ? (mag > 0 ? formatNumberWithSeparators(mag) : "") : draft?.id === m.id ? draft.text : mag > 0 ? String(mag) : "";
-          return (
-            <CustomRow
-              key={m.id} member={m} role={role} magnitude={mag} text={text} auto={auto} open={active === m.id} disabled={waiting} steps={steps} zeros={isVnd}
-              onFocus={() => setActive(m.id)}
-              onBlur={() => setDraft(null)}
-              onRole={(r) => { setRoles((p) => ({ ...p, [m.id]: r })); setActive(m.id); if (mag > 0) commit(m.id, mag, r); }}
-              onText={(t) => {
-                const clean = isVnd ? t.replace(/\D/g, "") : t.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
-                setDraft({ id: m.id, text: clean });
-                commit(m.id, parseFloat(clean) || 0, role);
-              }}
-              onMagnitude={(n) => { setDraft(null); commit(m.id, n, role); }}
-            />
-          );
-        })}
-      </ul>
+      <ul className="space-y-1.5">{ids.map(row)}</ul>
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted/60 px-3 py-2.5 text-sm">
-        <span className="min-w-0 text-muted-foreground">Bạn (tự tính cho khớp)</span>
-        <span className={cn("shrink-0 whitespace-nowrap font-bold num", meVnd > 0 ? "text-success" : meVnd < 0 ? "text-destructive" : "text-muted-foreground")}>
-          {meVnd === 0 ? "0 ₫" : `${meVnd > 0 ? "+" : "−"}${formatNumberWithSeparators(Math.round(Math.abs(meVnd)))} ₫`}
-        </span>
-      </div>
+      {gap !== 0 && !meAuto && (
+        <div role="alert" className="space-y-2 rounded-2xl bg-tint-yellow p-3 text-[13px] leading-snug">
+          <p>Chưa khớp: {gap > 0 ? "số được trả đang lớn hơn số nợ" : "số nợ đang lớn hơn số được trả"} <b>{formatNumberWithSeparators(Math.abs(gap))} ₫</b>. Chỉnh lại số tiền, hoặc để dòng của bạn tự cân bằng.</p>
+          <button type="button" className="press rounded-full bg-card px-3 py-1.5 text-xs font-semibold" onClick={() => set({ meAuto: true })}>Dồn phần lệch vào dòng của tôi</button>
+        </div>
+      )}
+      {waiting && <p className={cn("text-center text-xs text-muted-foreground")}>Đang chờ tỷ giá...</p>}
 
-      <CustomResult members={memberUsers} splits={splits} meId={currentUserId} foreign={!isVnd && rate.value ? { code: cur.code, rate: rate.value } : undefined} />
+      <CustomResult members={memberUsers} splits={splits} meId={me} notes={notes} />
     </div>
   );
 }

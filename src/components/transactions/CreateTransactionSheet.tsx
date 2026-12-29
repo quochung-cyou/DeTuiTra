@@ -72,6 +72,7 @@ export function CreateTransactionSheet({
   // remembered across sessions: people who always split by hand don't have to switch every time
   const startMode: SplitMode = initialData?.splits?.some((x) => x.amount !== 0) ? "custom" : (localStorage.getItem(SPLIT_MODE_KEY) as SplitMode) === "custom" ? "custom" : "even";
   const [splitMode, setSplitMode] = useState<SplitMode>(startMode);
+  const [splitNote, setSplitNote] = useState("");
 
   // Get user objects for fund members
   const memberUsers = useMemo(() => {
@@ -258,6 +259,8 @@ export function CreateTransactionSheet({
       const rate = Math.round(formData.convertedAmount / totalAmount);
       finalDescription = `(${totalAmount} ${formData.currency.code}) (Rate: ${formatNumberWithSeparators(rate)} VND/${formData.currency.code}) ${finalDescription}`;
     }
+    // amounts entered in several currencies: say so in the description, the saved amounts are all VND
+    if (splitMode === "custom" && splitNote) finalDescription = `${splitNote} ${finalDescription}`;
       
     createTransaction({
       fundId: fund.id,
@@ -278,6 +281,7 @@ export function CreateTransactionSheet({
     
     // Reset the form
     resetForm();
+    setSplitNote("");
     setSplitMode("even");
     setCategory(undefined);
   };
@@ -299,7 +303,7 @@ export function CreateTransactionSheet({
       replaceSplits={setSplits}
       setAmount={setAmount}
       onCurrencyChange={handleCurrencyChange}
-      rate={rate}
+      onNote={setSplitNote}
     />
   );
 

@@ -7,11 +7,12 @@ const noNegZero = (n: number) => (n === 0 ? 0 : n);
  * The payer's own line is never typed, it is whatever makes the split add up to 0. `total` is the money that moves
  * (sum of everything positive = sum of everything negative).
  */
-export function splitsFromEntries(entries: Record<string, number>, ids: string[], payerId: string): { splits: SplitLine[]; total: number } {
-  const val = (id: string) => (id === payerId ? 0 : Math.round(Number.isFinite(entries[id]) ? entries[id] : 0));
-  const mine = -ids.reduce((a, id) => a + val(id), 0);
+export function splitsFromEntries(entries: Record<string, number>, ids: string[], payerId: string, payerAuto = true): { splits: SplitLine[]; total: number; gap: number } {
+  const val = (id: string) => (id === payerId && payerAuto ? 0 : Math.round(Number.isFinite(entries[id]) ? entries[id] : 0));
+  const mine = payerAuto ? -ids.reduce((a, id) => a + val(id), 0) : val(payerId);
   const splits = ids.map((userId) => ({ userId, amount: noNegZero(userId === payerId ? mine : val(userId)) }));
-  return { splits, total: splits.reduce((a, s) => a + Math.max(0, s.amount), 0) };
+  // gap: what the lines add up to. 0 when balanced (always, while the payer's line balances itself)
+  return { splits, total: splits.reduce((a, s) => a + Math.max(0, s.amount), 0), gap: noNegZero(splits.reduce((a, s) => a + s.amount, 0)) };
 }
 
 /** Inverse of splitsFromShares: read the shares back out of the saved splits and total (so nothing is stored twice). */

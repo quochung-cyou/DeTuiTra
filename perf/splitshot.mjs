@@ -21,7 +21,7 @@ const openSheet = async () => { await page.goto(BASE + '/funds/fund-1'); await p
 const scrollTo = async (txt) => { await page.evaluate((t) => [...document.querySelectorAll('div')].find((d) => d.textContent?.trim() === t)?.scrollIntoView({ block: 'start' }), txt); await page.waitForTimeout(300); };
 const top = () => page.evaluate(() => document.querySelector('.transaction-form-content')?.scrollTo(0, 0));
 const mode = async (name) => { await top(); await page.getByRole('radio', { name }).click(); await page.waitForTimeout(600); };
-const pickCurrency = async (label) => { await top(); await page.getByRole('combobox').first().click(); await page.getByText(label).first().click(); await page.waitForTimeout(1200); };
+const pickCurrency = async (label) => { await top(); await page.getByRole('combobox').first().click(); await page.getByRole('option', { name: label }).first().click(); await page.waitForTimeout(1200); };
 const rows = () => form.locator('ul > li').filter({ has: page.locator('input[inputmode=decimal]') });
 const result = async () => (await page.locator('section[aria-label="Kết quả chia"]').innerText()).replace(/\s+/g, ' ');
 const save = async (desc) => { await top(); await page.fill('input[placeholder="Nhập mô tả giao dịch"]', desc); await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).last().click(); await page.waitForTimeout(3500); };
@@ -31,9 +31,9 @@ const sumZero = (t) => !!t && Math.abs(t.splits.reduce((a, x) => a + x.amount, 0
 // ---------- 1. even mode: live split, untick, weights ("phần")
 await openSheet();
 await page.locator('#amount').fill('200000'); await page.waitForTimeout(500);
-const evenRows = form.locator('li label'); const n = await evenRows.count();
+const evenRows = form.locator('ul > li').filter({ has: page.getByRole('checkbox') }); const n = await evenRows.count();
 check('even: everyone ticked, 200.000 / n shown', new RegExp(Math.floor(200000 / n).toLocaleString('vi-VN')).test((await evenRows.allInnerTexts()).join('|')), `n=${n}`);
-await evenRows.nth(1).click(); await page.waitForTimeout(400);
+await evenRows.nth(1).locator('label').click(); await page.waitForTimeout(400);
 check('even: unticking one person re-splits live', /Không tham gia/.test((await evenRows.allInnerTexts()).join('|')));
 await page.getByRole('button', { name: 'Thêm một phần' }).nth(1).click(); await page.waitForTimeout(500); // second ticked person (Lan) = 2 phần
 const evenTxt = (await form.innerText()).replace(/\s+/g, ' ');
@@ -41,7 +41,7 @@ check('even: weights, a person with 2 phần pays double (me 1, Lan 2, Minh 1 of
 check('even: no legend / explanation cards', !(await page.getByText(/Mỗi người có một vai|chia đều cho \d+ người/).count()));
 await page.screenshot({ path: `${OUT}/1-even.png` });
 // even mode in a foreign currency: 10 USD = 250.000 ₫ over 3 people
-await page.locator('#amount').fill('10'); await pickCurrency('US Dollar'); await page.waitForTimeout(500);
+await page.locator('#amount').fill('10'); await pickCurrency('USD'); await page.waitForTimeout(500);
 check('even USD: 10 USD at 25.000 ₫ shows ≈ 250.000 ₫ and splits it', /250\.000/.test(await form.innerText()));
 await page.screenshot({ path: `${OUT}/2-even-usd.png` });
 
@@ -64,7 +64,7 @@ check('custom VND saved: amount 150000, balanced, payer +100000', !!t1 && t1.amo
 await openSheet(); await mode('Tùy chỉnh');
 await page.getByRole('button', { name: /Đã biết tổng hóa đơn/ }).click(); await page.waitForTimeout(300);
 await page.getByLabel('Tổng hóa đơn').fill('500000');
-await rows().nth(1).locator('input').focus(); await page.getByRole('button', { name: '+100K' }).click(); await page.waitForTimeout(500);
+await rows().nth(1).locator('input').focus(); await rows().nth(1).getByRole('button', { name: '+100K' }).click(); await page.waitForTimeout(500);
 await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/4-custom-known-total.png` });
 const r2 = await result();
 check('known total: 500k, Lan fixed 100k, the others + me share 400k (133.333 each)', (r2.match(/−133\.333/g) || []).length === 2 && /−100\.000/.test(r2), r2.slice(0, 140));
@@ -72,7 +72,7 @@ const d2 = 'KNOWN-' + (Date.now() % 100000); await save(d2); const t2 = await sa
 check('known total saved: bill 500000, balanced', !!t2 && t2.amount === 500000 && sumZero(t2), JSON.stringify(t2?.splits?.map((x) => x.amount)));
 
 // ---------- 4. custom in USD (decimals) and the manual-rate path (EUR: rate service unreachable)
-await openSheet(); await mode('Tùy chỉnh'); await pickCurrency('US Dollar');
+await openSheet(); await mode('Tùy chỉnh'); await pickCurrency('USD');
 await rows().nth(0).locator('input').focus(); await rows().nth(0).locator('input').fill('20.5'); await page.waitForTimeout(500);
 await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/5-custom-usd.png` });
 const r3 = await result();
@@ -80,7 +80,7 @@ check('custom USD: 20.5 USD = 512.500 ₫, shown with the USD amount', /−512\.
 const d3 = 'USD-' + (Date.now() % 100000); await save(d3); const t3 = await saved(d3);
 check('custom USD saved in VND, original amount kept', !!t3 && t3.amount === 512500 && t3.currencyCode === 'USD' && t3.originalAmount === 20.5 && sumZero(t3), t3 ? `${t3.amount} ${t3.currencyCode} ${t3.originalAmount}` : 'not found');
 
-await openSheet(); await mode('Tùy chỉnh'); await pickCurrency('Euro');
+await openSheet(); await mode('Tùy chỉnh'); await pickCurrency('EUR');
 check('rate service down: asks for the rate instead of leaving the form stuck', (await page.getByText(/Không lấy được tỷ giá/).count()) > 0);
 await page.getByLabel('Tỷ giá 1 EUR sang VND').fill('27000'); await page.getByRole('button', { name: 'Dùng', exact: true }).click(); await page.waitForTimeout(400);
 await rows().nth(0).locator('input').focus(); await rows().nth(0).locator('input').fill('10'); await page.waitForTimeout(500);

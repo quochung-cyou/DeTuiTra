@@ -1,5 +1,4 @@
 import type { Currency } from "../AmountInput/CurrencySelector";
-import type { ExchangeRate } from "@/hooks/useExchangeRate";
 
 export interface SplitMember {
   id: string;
@@ -17,6 +16,6 @@ export interface SplitSectionProps {
   replaceSplits: (splits: { userId: string; amount: number }[]) => void;
   setAmount: (amount: string) => void;
   onCurrencyChange: (currency: Currency, convertedAmount: number | null) => void;
-  /** shared with the even-mode amount field, so the same rate is used in both modes */
-  rate: ExchangeRate;
+  /** text for the description when amounts were entered in several currencies, e.g. "(20 USD + 10 EUR)" */
+  onNote: (note: string) => void;
 }

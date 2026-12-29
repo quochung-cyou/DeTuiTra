@@ -30,6 +30,13 @@ describe("split helpers", () => {
     expect(r.total).toBe(50000);
   });
 
+  it("custom mode: the payer's line can be set by hand, and the gap says how far off the split is", () => {
+    const r = splitsFromEntries({ a: -30000, b: -20000, me: 40000 }, ["me", "a", "b"], "me", false);
+    expect(r.splits.find((s) => s.userId === "me")!.amount).toBe(40000);
+    expect(r.gap).toBe(-10000); // 10.000 more is owed than is paid back
+    expect(splitsFromEntries({ a: -30000, me: 30000 }, ["me", "a"], "me", false).gap).toBe(0);
+  });
+
   it("custom mode: empty/NaN entries give an all-zero split with no -0", () => {
     const r = splitsFromEntries({ a: NaN }, ["me", "a"], "me");
     expect(r.total).toBe(0);

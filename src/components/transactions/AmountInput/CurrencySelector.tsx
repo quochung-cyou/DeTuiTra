@@ -41,11 +41,16 @@ export const commonCurrencies: Currency[] = [
 interface CurrencySelectorProps {
   selectedCurrency: Currency;
   onCurrencyChange: (currency: Currency) => void;
+  /** a small chip (flag + code) for use inside a row */
+  compact?: boolean;
+  label?: string;
 }
 
 export function CurrencySelector({
   selectedCurrency,
   onCurrencyChange,
+  compact = false,
+  label,
 }: CurrencySelectorProps) {
   const [open, setOpen] = useState(false);
 
@@ -56,13 +61,14 @@ export function CurrencySelector({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between h-10 px-3 font-normal"
+          aria-label={label}
+          className={compact ? "h-11 shrink-0 gap-1 rounded-full px-2.5 text-xs font-semibold" : "w-full justify-between h-10 px-3 font-normal"}
         >
           <div className="flex items-center gap-2">
             <span className="text-base">{selectedCurrency.flag}</span>
             <span>{selectedCurrency.code}</span>
           </div>
-          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+          {!compact && <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">

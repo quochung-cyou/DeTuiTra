@@ -6,15 +6,14 @@ interface Props {
   /** saved splits, in VND */
   splits: { userId: string; amount: number }[];
   meId: string;
-  /** set for a foreign currency: also show each amount in that currency */
-  foreign?: { code: string; rate: number };
+  /** per person, what was typed in a foreign currency, e.g. "20,5 USD" */
+  notes?: Record<string, string>;
 }
 
 const money = (n: number) => `${formatNumberWithSeparators(Math.round(Math.abs(n)))} ₫`;
-const fx = (n: number) => formatNumberWithSeparators(Math.round(Math.abs(n) * 100) / 100);
 
 /** The outcome, spelled out: who ends up with + money and who with − money. */
-export function CustomResult({ members, splits, meId, foreign }: Props) {
+export function CustomResult({ members, splits, meId, notes = {} }: Props) {
   const rows = splits.filter((s) => Math.abs(s.amount) >= 1).sort((a, b) => b.amount - a.amount);
   if (rows.length === 0) return null;
   const byId = new Map(members.map((m) => [m.id, m]));
@@ -28,7 +27,7 @@ export function CustomResult({ members, splits, meId, foreign }: Props) {
             <span className="min-w-0 break-words text-[15px] leading-snug">
               {r.userId === meId ? "Bạn" : byId.get(r.userId)?.displayName ?? "Thành viên"}
               <span className="block text-xs text-muted-foreground">
-                {r.amount > 0 ? "được trả" : "nợ"}{foreign ? ` · ${fx(r.amount / foreign.rate)} ${foreign.code}` : ""}
+                {r.amount > 0 ? "được trả" : "nợ"}{notes[r.userId] ? ` · ${notes[r.userId]}` : ""}
               </span>
             </span>
             <span className={cn("shrink-0 whitespace-nowrap text-base font-bold num", r.amount > 0 ? "text-success" : "text-destructive")}>
