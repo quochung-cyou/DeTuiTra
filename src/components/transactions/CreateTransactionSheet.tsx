@@ -12,6 +12,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 
 const SPLIT_MODE_KEY = "detuitra.splitMode";
 import { toast } from "sonner";
+import { feedback } from "@/utils/feedback";
 
 // Custom hooks
 import { useTransactionForm } from "@/hooks/useTransactionForm";
@@ -228,6 +229,7 @@ export function CreateTransactionSheet({
     const isValid = validateForm({ showErrors: true, forceUpdate: true });
     
     if (!isValid) {
+      feedback.error();
       // Scroll to the top where errors are displayed
       const contentElement = document.querySelector('.transaction-form-content');
       if (contentElement) {
@@ -276,6 +278,7 @@ export function CreateTransactionSheet({
         undefined
     });
     
+    feedback.success(); // the row appears optimistically, so the reward is instant
     // Close the sheet
     handleSheetOpenChange(false);
     

@@ -1,9 +1,10 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
+import { feedback } from "@/utils/feedback";
 
 /** Circular icon button (back, more, filter...) - the signature control of the design. */
 export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "soft" | "card" | "ink" }>(
-  ({ className, tone = "card", ...props }, ref) => (
+  ({ className, tone = "card", onClick, ...props }, ref) => (
     <button
       ref={ref}
       type="button"
@@ -14,6 +15,7 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
         tone === "ink" && "bg-foreground text-background",
         className,
       )}
+      onClick={(e) => { feedback.tap(); onClick?.(e); }}
       {...props}
     />
   ),

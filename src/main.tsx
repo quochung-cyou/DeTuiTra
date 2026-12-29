@@ -1,6 +1,7 @@
 import "@fontsource-variable/plus-jakarta-sans";
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
+import { announceNewVersion } from './utils/appUpdate'
 import './index.css'
 
 // Returning user: fetch the app shell + dashboard chunks in parallel with auth/data instead of
@@ -19,3 +20,4 @@ try {
 } catch { /* storage unavailable: nothing to preload */ }
 
 createRoot(document.getElementById("root")!).render(<App />);
+announceNewVersion();

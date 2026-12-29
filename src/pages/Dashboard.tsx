@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { feedback } from "@/utils/feedback";
 import { SearchIcon, XIcon } from "lucide-react";
 import { IconButton, SectionTitle } from "@/components/app";
 import { SpendingTrend } from "@/components/charts";
@@ -37,6 +38,12 @@ export default function Dashboard() {
   const [searchOpen, setSearchOpen] = useState(false);
   const { overview } = useOverview();
   useHomeData();
+  useEffect(() => {
+    // one coin rattle per session when the signed-in home first shows (sounds after the first tap, per autoplay rules)
+    if (!currentUser || sessionStorage.getItem("detuitra.coin") === "1") return;
+    sessionStorage.setItem("detuitra.coin", "1");
+    feedback.coin();
+  }, [currentUser]);
   const wide = useMediaQuery("(min-width: 768px)");
 
   const peopleCount = useMemo(() => new Set(funds.flatMap((f) => f.members || [])).size, [funds]);

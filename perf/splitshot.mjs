@@ -93,7 +93,7 @@ check('manual-rate transaction saved', !!t4 && t4.amount === 270000 && t4.curren
 await openSheet(); await mode('Tùy chỉnh');
 check('custom: "Xóa" is outside the chips, on the left', (await rows().first().getByRole('group', { name: 'Nút bấm số tiền nhanh' }).locator('button').first().innerText()) === 'Xóa');
 await rows().nth(0).getByRole('combobox').click(); await page.getByRole('option', { name: 'USD' }).first().click(); await page.waitForTimeout(1000);
-await rows().nth(0).locator('input').fill('20'); await rows().nth(1).locator('input').fill('100000'); await page.waitForTimeout(500);
+await rows().nth(0).locator('input[inputmode=decimal]').fill('20'); await rows().nth(1).locator('input[inputmode=decimal]').fill('100000'); await page.waitForTimeout(500);
 await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/7-per-person-currency.png` });
 const r5 = await result();
 check('per-person currency: 20 USD (500.000) + 100.000 ₫, me +600.000', /−500\.000 ₫/.test(r5) && /−100\.000 ₫/.test(r5) && /\+600\.000 ₫/.test(r5) && /20 USD/.test(r5), r5.slice(0, 150));
@@ -102,9 +102,9 @@ check('mixed currencies saved in VND with a note in the description', !!t5 && t5
 
 // ---------- 6. my own line by hand, the check card, and pushing the gap back
 await openSheet(); await mode('Tùy chỉnh');
-await rows().nth(0).locator('input').fill('150000');
+await rows().nth(0).locator('input[inputmode=decimal]').fill('150000');
 await form.getByRole('switch', { name: 'Dòng của bạn tự cân bằng' }).click(); await page.waitForTimeout(400);
-await rows().nth(0).getByRole('radio', { name: 'Được trả' }).click(); await rows().nth(0).locator('input').fill('50000'); await page.waitForTimeout(500);
+await rows().nth(0).getByRole('radio', { name: 'Được trả' }).click(); await rows().nth(0).locator('input[inputmode=decimal]').fill('50000'); await page.waitForTimeout(500);
 await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/8-me-manual-gap.png` });
 check('own line by hand: a gap of 100.000 is reported', /Chưa khớp[^]*100\.000/.test(await form.innerText()));
 await page.getByRole('button', { name: 'Dồn phần lệch vào dòng của tôi' }).click(); await page.waitForTimeout(500);

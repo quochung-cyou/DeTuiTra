@@ -12,6 +12,7 @@ import { Transaction } from "@/types";
 import { categoryById } from "@/utils/categories";
 import { useShortNames } from "@/hooks/useShortNames";
 import { cn } from "@/lib/utils";
+import { feedback } from "@/utils/feedback";
 
 const vnd = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 const money = (n: number) => vnd.format(n);
@@ -138,7 +139,7 @@ function TransactionRowImpl({ transaction }: TransactionRowProps) {
             <AlertDialogCancel>Huỷ</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={async () => { await deleteTransaction(transaction.id); setConfirmDelete(false); }}
+              onClick={async () => { if (await deleteTransaction(transaction.id)) feedback.undo(); setConfirmDelete(false); }}
             >
               Xoá
             </AlertDialogAction>

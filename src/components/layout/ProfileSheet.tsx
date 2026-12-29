@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { Bell, CreditCard, LogOut } from "lucide-react";
+import { Bell, CreditCard, LogOut, Vibrate, Volume2 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { useFeedbackSettings } from "@/hooks/useFeedbackSettings";
+import { feedback } from "@/utils/feedback";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -14,6 +17,7 @@ import { isPushNotificationPermitted, sendTestPushNotification } from "@/utils/p
 export function ProfileSheet({ children }: { children: ReactNode }) {
   const { currentUser, logout } = useApp();
   const [open, setOpen] = useState(false);
+  const fx = useFeedbackSettings();
 
   const testNotification = async () => {
     if (!(await isPushNotificationPermitted())) {
@@ -44,6 +48,24 @@ export function ProfileSheet({ children }: { children: ReactNode }) {
         <div className="space-y-2">
           <BankAccountButton trigger={<ListRow icon={<CreditCard />} label="Tài khoản ngân hàng" hint="Dùng để tạo mã QR nhận tiền" />} />
           <ListRow icon={<Bell />} label="Thử thông báo" hint="Kiểm tra thông báo đẩy trên thiết bị này" onClick={testNotification} />
+          <ListRow
+            icon={<Volume2 />}
+            label="Âm thanh"
+            hint="Tiếng nhỏ khi thêm giao dịch, bấm nút"
+            aria-pressed={fx.sound}
+            onClick={() => { fx.setSound(!fx.sound); if (!fx.sound) feedback.select(true); }}
+            trailing={<Switch checked={fx.sound} tabIndex={-1} aria-hidden className="pointer-events-none" />}
+          />
+          {fx.canVibrate && (
+            <ListRow
+              icon={<Vibrate />}
+              label="Rung"
+              hint="Rung nhẹ khi thao tác trên điện thoại"
+              aria-pressed={fx.haptics}
+              onClick={() => fx.setHaptics(!fx.haptics)}
+              trailing={<Switch checked={fx.haptics} tabIndex={-1} aria-hidden className="pointer-events-none" />}
+            />
+          )}
           <ListRow
             icon={<LogOut />}
             label="Đăng xuất"

@@ -1,3 +1,4 @@
+import { watchForUpdates } from "./appUpdate";
 // PWA and Push Notification Utilities
 
 /**
@@ -69,7 +70,7 @@ export const registerServiceWorker = (): Promise<ServiceWorkerRegistration | nul
     const register = () => {
       navigator.serviceWorker
         .register('/sw.js', { scope: '/' })
-        .then((registration) => resolve(registration))
+        .then((registration) => { watchForUpdates(registration); resolve(registration); })
         .catch((error) => {
           console.error('Service Worker registration failed:', error);
           resolve(null);
