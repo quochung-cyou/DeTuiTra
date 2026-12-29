@@ -7,3 +7,4 @@ export { ListRow } from "./ListRow";
 export { formatVND } from "./format";
 export { EmptyState } from "./EmptyState";
 export { Amount } from "./Amount";
+export { FitText } from "./FitText";

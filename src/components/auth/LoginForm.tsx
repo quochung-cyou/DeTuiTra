@@ -38,12 +38,12 @@ export function LoginForm() {
 
   return (
     <div className="w-full">
-      <h2 className="text-[28px] font-semibold leading-tight">{isRegister ? "Tạo tài khoản" : "Chào mừng trở lại"}</h2>
-      <p className="mt-1.5 text-muted-foreground">
+      <h2 className="text-[28px] font-semibold leading-tight short:text-xl">{isRegister ? "Tạo tài khoản" : "Chào mừng trở lại"}</h2>
+      <p className="mt-1.5 text-muted-foreground short:mt-0.5 short:text-sm">
         {isRegister ? "Chỉ mất vài giây để bắt đầu chia tiền cùng nhóm." : "Đăng nhập để xem các quỹ của bạn."}
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-3">
+      <form onSubmit={handleSubmit} className="mt-8 space-y-3 short:mt-3 short:space-y-2">
         <Input
           id="email"
           type="email"
@@ -72,7 +72,7 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+      <div className="my-6 short:my-3 flex items-center gap-3 text-xs text-muted-foreground">
         <Separator className="flex-1" />
         <span>hoặc</span>
         <Separator className="flex-1" />
@@ -85,7 +85,7 @@ export function LoginForm() {
 
       <button
         type="button"
-        className="press mt-6 w-full text-center text-[15px] text-muted-foreground"
+        className="press mt-6 short:mt-3 w-full text-center text-[15px] text-muted-foreground"
         onClick={() => setIsRegister(!isRegister)}
         disabled={isAuthLoading}
       >

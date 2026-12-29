@@ -1,8 +1,6 @@
 import { useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { CalendarIcon, UtensilsIcon, WalletIcon, MapPinIcon } from "lucide-react";
 
 interface DescriptionInputProps {
@@ -42,58 +40,35 @@ export function DescriptionInput({
   // Create date-based descriptions
   const currentDate = getCurrentDate();
 
+  const presets = [
+    { icon: WalletIcon, text: `Chia tiền ngày ${currentDate}` },
+    { icon: UtensilsIcon, text: `Tiền ăn ngày ${currentDate}` },
+    { icon: MapPinIcon, text: `Đi chơi ngày ${currentDate}` },
+    { icon: CalendarIcon, text: `Tiền cà phê ngày ${currentDate}` },
+  ];
+
   return (
-    <div className="space-y-2">
-      <div className="flex justify-between items-center sticky top-0 z-10 bg-background pb-1">
-        <Label htmlFor="description">Mô tả</Label>
-      </div>
-      <div className="relative">
-        <Input
-          id="description"
-          placeholder="Nhập mô tả giao dịch"
-          value={description}
-          onChange={handleDescriptionChange}
-          ref={descriptionInputRef}
-        />
-      </div>
-      
-      {/* Quick filters */}
-      <div className="flex flex-wrap gap-2 mt-2">
-        <Badge 
-          variant="outline" 
-          className="cursor-pointer hover:bg-accent flex items-center gap-1 py-1 px-2"
-          onClick={() => handleQuickFilterSelect(`Chia tiền ngày ${currentDate}`)}
-        >
-          <WalletIcon className="h-3 w-3" />
-          <span>Chia tiền ngày {currentDate}</span>
-        </Badge>
-        
-        <Badge 
-          variant="outline" 
-          className="cursor-pointer hover:bg-accent flex items-center gap-1 py-1 px-2"
-          onClick={() => handleQuickFilterSelect(`Tiền ăn ngày ${currentDate}`)}
-        >
-          <UtensilsIcon className="h-3 w-3" />
-          <span>Tiền ăn ngày {currentDate}</span>
-        </Badge>
-        
-        <Badge 
-          variant="outline" 
-          className="cursor-pointer hover:bg-accent flex items-center gap-1 py-1 px-2"
-          onClick={() => handleQuickFilterSelect(`Đi chơi ngày ${currentDate}`)}
-        >
-          <MapPinIcon className="h-3 w-3" />
-          <span>Đi chơi ngày {currentDate}</span>
-        </Badge>
-        
-        <Badge 
-          variant="outline" 
-          className="cursor-pointer hover:bg-accent flex items-center gap-1 py-1 px-2"
-          onClick={() => handleQuickFilterSelect(`Tiền cà phê ngày ${currentDate}`)}
-        >
-          <CalendarIcon className="h-3 w-3" />
-          <span>Tiền cà phê ngày {currentDate}</span>
-        </Badge>
+    <div>
+      <Label htmlFor="description" className="mb-2 block text-sm font-medium text-muted-foreground">Mô tả</Label>
+      <Input
+        id="description"
+        placeholder="Nhập mô tả giao dịch"
+        value={description}
+        onChange={handleDescriptionChange}
+        ref={descriptionInputRef}
+      />
+      <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+        {presets.map(({ icon: Icon, text }) => (
+          <button
+            key={text}
+            type="button"
+            onClick={() => handleQuickFilterSelect(text)}
+            className="press inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-soft outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
+            <Icon className="h-3 w-3" />
+            {text}
+          </button>
+        ))}
       </div>
     </div>
   );

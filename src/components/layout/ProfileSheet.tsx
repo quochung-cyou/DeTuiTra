@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BankAccountButton } from "@/components/profile/BankAccountButton";
 import { ListRow } from "@/components/app";
+import { Sparkle, Starburst } from "@/components/art";
 import { AppVersion } from "./AppVersion";
 import { useApp } from "@/context/AppContext";
 import { isPushNotificationPermitted, sendTestPushNotification } from "@/utils/pwaUtils";
@@ -27,14 +28,16 @@ export function ProfileSheet({ children }: { children: ReactNode }) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent>
-        <SheetHeader className="mb-5 flex-row items-center gap-4 space-y-0">
-          <Avatar className="h-14 w-14">
+        <SheetHeader className="relative isolate mb-5 flex-col items-center gap-3 space-y-0 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#BFD0FF] to-[#8AA4FF] px-5 py-6 text-center text-[#10163A]">
+          <Starburst className="pointer-events-none absolute -right-12 -top-12 -z-10 h-44 w-44 text-white/35" spikes={16} />
+          <Sparkle size={16} className="fx-sparkle absolute left-6 top-5 text-white [--d:3.2s]" />
+          <Avatar className="h-20 w-20 ring-4 ring-white/70">
             <AvatarImage src={currentUser.photoURL} alt={currentUser.displayName} />
-            <AvatarFallback className="bg-tint-blue text-lg font-semibold">{currentUser.displayName.charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarFallback className="bg-card text-2xl font-bold">{currentUser.displayName.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <div className="min-w-0">
-            <SheetTitle className="truncate">{currentUser.displayName}</SheetTitle>
-            <p className="truncate text-sm text-muted-foreground">{currentUser.email}</p>
+          <div className="min-w-0 max-w-full">
+            <SheetTitle className="truncate text-xl font-extrabold">{currentUser.displayName}</SheetTitle>
+            <p className="truncate text-sm font-medium text-black/55">{currentUser.email}</p>
           </div>
         </SheetHeader>
 

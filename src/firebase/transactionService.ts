@@ -1,6 +1,8 @@
 import { db } from './config';
-import { collection, doc, onSnapshot, setDoc, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, doc, onSnapshot, writeBatch, addDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Transaction } from '@/types';
+import { deltaOf, mergeDelta, parseStats } from '@/utils/fundStats';
+import { fundStatsRef, stageStatsUpdate } from './fundStatsWrite';
 
 // We'll dynamically import the messaging service to prevent initialization issues
 
@@ -37,7 +39,11 @@ export const createTransactionOptimistic = (
 
   const newTransaction = { ...transaction, id: docRef.id, createdAt: now, updatedAt: now, date: now, splits, amount, description } as Transaction;
 
-  const committed = setDoc(docRef, filteredData).then(() => {
+  // The aggregate (fundStats/{fundId}) is updated in the SAME atomic batch as the transaction itself.
+  const batch = writeBatch(db);
+  batch.set(docRef, filteredData);
+  stageStatsUpdate(batch, transaction.fundId, deltaOf(newTransaction), newTransaction);
+  const committed = batch.commit().then(() => {
     void notifyTransactionMembers(newTransaction); // fire-and-forget
   });
   return { transaction: newTransaction, committed };
@@ -201,12 +207,17 @@ export const updateTransaction = async (
 ): Promise<void> => {
   try {
     const docRef = doc(db, TRANSACTIONS_COLLECTION, transactionId);
-    
-    // Add updated timestamp
-    await updateDoc(docRef, {
-      ...transactionData,
-      updatedAt: serverTimestamp(),
-    });
+    const snap = await getDoc(docRef);
+    const batch = writeBatch(db);
+    batch.update(docRef, { ...transactionData, updatedAt: serverTimestamp() });
+    if (snap.exists()) {
+      // update = reverse(old) + apply(new), merged into one delta
+      const old = mapTransactionDoc(snap);
+      const next = { ...old, ...transactionData } as Transaction;
+      const isLast = parseStats((await getDoc(fundStatsRef(old.fundId)).catch(() => null))?.data())?.lastTx?.id === transactionId;
+      stageStatsUpdate(batch, old.fundId, mergeDelta(deltaOf(old, -1), deltaOf(next)), isLast ? next : undefined);
+    }
+    await batch.commit();
   } catch (error) {
     console.error('Error updating transaction:', error);
     throw error;
@@ -214,14 +225,23 @@ export const updateTransaction = async (
 };
 
 /**
- * Delete a transaction
+ * Delete a transaction (and take its contribution out of the fund aggregate, atomically)
  * @param transactionId Transaction ID
  * @returns Promise that resolves when deletion is complete
  */
 export const deleteTransaction = async (transactionId: string): Promise<void> => {
   try {
     const docRef = doc(db, TRANSACTIONS_COLLECTION, transactionId);
-    await deleteDoc(docRef);
+    const snap = await getDoc(docRef);
+    const batch = writeBatch(db);
+    batch.delete(docRef);
+    if (snap.exists()) {
+      const old = mapTransactionDoc(snap);
+      const isLast = parseStats((await getDoc(fundStatsRef(old.fundId)).catch(() => null))?.data())?.lastTx?.id === transactionId;
+      // a deleted "latest" is cleared; the next self-healing read restores it from the transactions
+      stageStatsUpdate(batch, old.fundId, deltaOf(old, -1), isLast ? 'clear' : undefined);
+    }
+    await batch.commit();
   } catch (error) {
     console.error('Error deleting transaction:', error);
     throw error;
@@ -293,15 +313,4 @@ export const getUserTransactions = async (userId: string): Promise<Transaction[]
     console.error('Error getting user transactions:', error);
     throw error;
   }
-};
-
-/**
- * One-shot read of every transaction in several funds (home overview). Firestore `in` accepts up to 30 values;
- * chunks run in parallel. Served from the persistent cache when offline.
- */
-export const getTransactionsForFunds = async (fundIds: string[]): Promise<Transaction[]> => {
-  const chunks: string[][] = [];
-  for (let i = 0; i < fundIds.length; i += 10) chunks.push(fundIds.slice(i, i + 10));
-  const snaps = await Promise.all(chunks.map((ids) => getDocs(query(transactionsRef, where('fundId', 'in', ids)))));
-  return snaps.flatMap((s) => s.docs.map(mapTransactionDoc));
 };

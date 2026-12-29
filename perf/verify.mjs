@@ -2,7 +2,7 @@
 // Usage: node verify.mjs <baseUrl>
 import { chromium } from 'playwright-core';
 import admin from 'firebase-admin';
-process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:' + (process.env.EMU_FS_PORT || 8080);
 admin.initializeApp({ projectId: 'jadeg-money' }); const db = admin.firestore();
 const BASE = process.argv[2]; const results = [];
 const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  (' + extra + ')' : ''}`); };
@@ -24,6 +24,18 @@ const settleCount = async (page) => { await page.waitForTimeout(900); return pag
 const rows = (page) => page.evaluate(() => document.querySelectorAll('[role=button][aria-expanded]').length);
 const count = async (fundId) => (await db.collection('transactions').where('fundId', '==', fundId).get()).size;
 
+// fundStats helpers: the aggregate doc vs a recompute straight from the transactions
+const stat = async (id) => (await db.doc(`fundStats/${id}`).get()).data();
+const recompute = async (id) => {
+  const txs = (await db.collection('transactions').where('fundId', '==', id).get()).docs.map((d) => d.data());
+  const balances = {}; let spent = 0;
+  for (const t of txs) for (const sp of t.splits) { balances[sp.userId] = (balances[sp.userId] ?? 0) + sp.amount; if (sp.amount > 0) spent += sp.amount; }
+  return { count: txs.length, spent, balances };
+};
+const statsMatch = (st, r) => !!st && st.v === 1 && st.count === r.count && Math.abs(st.spent - r.spent) < 0.5 &&
+  Object.keys({ ...st.balances, ...r.balances }).every((u) => Math.abs((st.balances[u] ?? 0) - (r.balances[u] ?? 0)) < 0.5);
+const waitFor = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 300)); } return false; };
+
 // ---- login + dashboard ----
 const A = await mk('bench@test.dev');
 check('login works and dashboard lists all 6 funds', (await A.page.locator('[data-fund-card]').count()) === 6);
@@ -32,6 +44,17 @@ await A.page.fill('input[placeholder="Tìm quỹ..."]', 'Đà Lạt');
 await A.page.waitForTimeout(300);
 check('dashboard search filters funds', (await A.page.locator('[data-fund-card]').count()) === 1);
 await A.page.fill('input[placeholder="Tìm quỹ..."]', '');
+
+// ---- fundStats: legacy funds (no stats doc) are rebuilt on first home load ----
+const FIDS = ['fund-1', 'fund-2', 'fund-3', 'fund-4', 'fund-5', 'fund-6'];
+const allOk = async () => { for (const id of FIDS) if (!statsMatch(await stat(id), await recompute(id))) return false; return true; };
+check('legacy funds: first home load rebuilt every fundStats doc correctly', await waitFor(allOk), 'compared with a recompute of all 6 funds');
+await db.doc('fundStats/fund-2').delete();
+await A.page.reload(); await A.page.waitForFunction(() => document.querySelectorAll('[data-fund-card]').length >= 1, null, { timeout: 20000 });
+check('deleted stats doc is rebuilt on the next home load', await waitFor(async () => statsMatch(await stat('fund-2'), await recompute('fund-2'))));
+await db.doc('fundStats/fund-3').update({ count: 9999 }); // corrupt it: the count validation must heal it
+await A.page.reload(); await A.page.waitForFunction(() => document.querySelectorAll('[data-fund-card]').length >= 1, null, { timeout: 20000 });
+check('corrupted count is detected (getCountFromServer) and healed', await waitFor(async () => statsMatch(await stat('fund-3'), await recompute('fund-3'))));
 
 // ---- fund page + data ----
 await openFund(A.page, 'Quỹ lớp (stress)');
@@ -63,6 +86,7 @@ check('row expands to show split details', (await A.page.locator('text=Người 
 const B = await mk('user1@test.dev');
 await B.page.waitForTimeout(2500); // listeners attached
 const before = await count('fund-5');
+const st0 = await stat('fund-5');
 await A.page.getByRole('button', { name: /Thêm giao dịch/ }).first().tap();
 await A.page.waitForSelector('[role=dialog] input'); await A.page.waitForTimeout(500);
 const desc = 'VERIFY-' + Date.now() % 100000;
@@ -78,6 +102,10 @@ const after = await count('fund-5');
 check('created transaction was persisted to Firestore', after === before + 1, `${before} -> ${after}`);
 const tx = (await db.collection('transactions').where('fundId', '==', 'fund-5').where('description', '==', desc).get()).docs[0]?.data();
 check('persisted transaction has correct payer and zero-sum splits', !!tx && tx.paidBy === 'bench-user' && Math.abs(tx.splits.reduce((a, s) => a + s.amount, 0)) < 0.01);
+const st1 = await stat('fund-5');
+const txSpent = tx.splits.reduce((a, x) => a + Math.max(0, x.amount), 0);
+check('create: fundStats count +1 and spent += positive splits (same batch)', st1.count === st0.count + 1 && Math.abs(st1.spent - st0.spent - txSpent) < 0.5, `count ${st0.count}->${st1.count}, spent +${Math.round(st1.spent - st0.spent)}`);
+check('create: fundStats equals a recompute and lastTx is the new transaction', statsMatch(st1, await recompute('fund-5')) && st1.lastTx?.description === desc);
 // notification created + delivered to B (B's listener marks it read), not to the creator
 await new Promise((r) => setTimeout(r, 2500));
 const notifs = (await db.collection('fund_notifications/fund-5/notifications').get()).docs.map((d) => d.data()).filter((n) => n.data && n.data.transactionId);
@@ -87,11 +115,16 @@ check('online member received it (listener marked it read for user-1)', !!n && (
 check('creator was not notified about their own transaction', !!n && !(n.readBy || []).includes('bench-user') && !(n.recipients || []).includes('bench-user'));
 check('member B sees the new transaction count live (realtime listener)', await (async () => { await openFund(B.page, 'Quỹ lớp (stress)'); const c = await settleCount(B.page); return Number(c) === after; })());
 
-// ---- realtime: A deletes via admin -> B's UI updates without reload ----
-const doc = (await db.collection('transactions').where('description', '==', desc).get()).docs[0];
-await doc.ref.delete(); await B.page.waitForTimeout(2500);
+// ---- realtime: A deletes from the UI -> B's UI updates without reload, and the aggregate is restored ----
+await A.page.locator('[role=button][aria-expanded]', { hasText: desc }).first().tap();
+await A.page.waitForTimeout(300);
+await A.page.getByRole('button', { name: 'Xoá', exact: true }).first().tap();
+await A.page.getByRole('alertdialog').getByRole('button', { name: 'Xoá', exact: true }).tap();
+await B.page.waitForTimeout(2500);
 const c2 = await B.page.evaluate(COUNT_JS);
-check('realtime: server-side delete reflected in member B UI without reload', Number(c2) === before, `ui=${c2}`);
+check('realtime: delete by A reflected in member B UI without reload', Number(c2) === before, `ui=${c2}`);
+const st2 = await stat('fund-5');
+check('delete: fundStats restored (count, spent, balances) and lastTx moved on', st2.count === st0.count && Math.abs(st2.spent - st0.spent) < 0.5 && statsMatch(st2, await recompute('fund-5')) && st2.lastTx?.description !== desc, `count ${st1.count}->${st2.count}`);
 
 // ---- members: invite by exact e-mail only (no directory search) ----
 await A.page.goto(BASE + '/funds/fund-1'); await openFund(A.page, 'Nhà trọ').catch(() => {});
@@ -105,7 +138,7 @@ await A.page.waitForSelector('text=Chưa có tài khoản', { timeout: 8000 }).t
 const inv = await db.collection('invites').doc('nobody-here@nowhere.dev').get();
 check('unknown e-mail leaves a pending invite for fund-1', inv.exists && inv.data().fundIds.includes('fund-1'));
 { // the invitee registers later -> auto-joins (real firestore.rules in the emulator)
-  const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nobody-here@nowhere.dev', password: 'benchpass123', returnSecureToken: true }) });
+  const r = await fetch(`http://127.0.0.1:${process.env.EMU_AUTH_PORT || 9099}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nobody-here@nowhere.dev', password: 'benchpass123', returnSecureToken: true }) });
   const { localId, idToken } = await r.json();
   const C = await mk('nobody-here@nowhere.dev').catch(() => null);
   await new Promise((r2) => setTimeout(r2, 1500));
@@ -116,7 +149,7 @@ check('unknown e-mail leaves a pending invite for fund-1', inv.exists && inv.dat
   if (C) { await C.page.goto('about:blank'); await C.ctx.close(); }
   // leave no trace so the suite can be re-run against the same emulator
   await db.collection('users').doc(localId).delete().catch(() => {});
-  await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:delete?key=x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
+  await fetch(`http://127.0.0.1:${process.env.EMU_AUTH_PORT || 9099}/identitytoolkit.googleapis.com/v1/accounts:delete?key=x`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
 }
 const m0 = (await db.collection('funds').doc('fund-1').get()).data().members.length;
 await A.page.fill('#invite-email', 'user5@test.dev'); await A.page.getByRole('button', { name: 'Mời', exact: true }).tap();

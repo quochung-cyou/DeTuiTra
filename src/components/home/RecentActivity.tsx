@@ -3,11 +3,11 @@ import { vi } from "date-fns/locale";
 import { Link } from "react-router-dom";
 import { FundIcon, formatVND } from "@/components/app";
 import { useApp } from "@/context/AppContext";
-import type { Fund, Transaction } from "@/types";
-import { calculateTransactionAmount } from "@/utils/transactionUtils";
+import type { Fund } from "@/types";
+import type { LastTx } from "@/utils/fundStats";
 
 /** Latest transactions across funds; each row opens its fund. */
-export function RecentActivity({ transactions, funds }: { transactions: Transaction[]; funds: Fund[] }) {
+export function RecentActivity({ transactions, funds }: { transactions: LastTx[]; funds: Fund[] }) {
   const { getUserById, currentUser } = useApp();
   if (transactions.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Chưa có giao dịch nào.</p>;
   return (
@@ -21,9 +21,9 @@ export function RecentActivity({ transactions, funds }: { transactions: Transact
               {fund && <FundIcon id={fund.id} icon={fund.icon} className="h-10 w-10 text-[20px]" />}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-medium">{t.description}</p>
-                <p className="truncate text-xs text-muted-foreground">{payer} · {fund?.name} · {formatDistanceToNow(t.date ?? t.createdAt, { addSuffix: true, locale: vi })}</p>
+                <p className="truncate text-xs text-muted-foreground">{payer} · {fund?.name} · {formatDistanceToNow(t.at, { addSuffix: true, locale: vi })}</p>
               </div>
-              <p className="text-[15px] font-semibold num">{formatVND(calculateTransactionAmount(t))}</p>
+              <p className="text-[15px] font-semibold num">{formatVND(t.amount)}</p>
             </Link>
           </li>
         );

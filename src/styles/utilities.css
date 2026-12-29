@@ -39,3 +39,6 @@
     border-radius: 20px;
   }
 }
+
+/* Size container: children can use cqw units to scale with this element's width (see FitText) */
+.cq { container-type: inline-size; }

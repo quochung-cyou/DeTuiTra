@@ -72,41 +72,29 @@ export function AmountInput({
     onCurrencyChange(selectedCurrency, convertedAmountToVND);
   }, [conversionRate, amount, selectedCurrency, onCurrencyChange]);
   return (
-    <div className="space-y-2">
-      <Label htmlFor="amount">Số tiền</Label>
-      
-      {/* Currency selector */}
-      <div className="grid grid-cols-4 gap-2 mb-2">
-        <div className="col-span-1">
-          <CurrencySelector 
-            selectedCurrency={selectedCurrency} 
-            onCurrencyChange={handleCurrencyChange} 
-          />
-        </div>
-        <div className="col-span-3 relative">
-          <Input
-            id="amount"
-            placeholder="Nhập số tiền"
-            value={amount}
-            onChange={handleAmountChange}
-            inputMode="decimal"
-            required
-            className="h-10 text-right font-medium text-lg pr-8"
-          />
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-muted-foreground">
-            <span className="font-medium">{selectedCurrency.symbol}</span>
-          </div>
+    <div className="rounded-[28px] bg-card p-4 shadow-soft">
+      <div className="flex items-center justify-between gap-3">
+        <Label htmlFor="amount" className="text-sm font-medium text-muted-foreground">Số tiền</Label>
+        <div className="w-[118px]">
+          <CurrencySelector selectedCurrency={selectedCurrency} onCurrencyChange={handleCurrencyChange} />
         </div>
       </div>
-      
-      {/* Amount display with conversion if needed */}
-      <AmountDisplay 
-        amount={amount} 
-        currency={selectedCurrency} 
-        conversionRate={conversionRate} 
-        isLoading={isLoading} 
-      />
-      
+
+      <div className="relative mt-1 py-2">
+        <Input
+          id="amount"
+          placeholder="0"
+          value={amount}
+          onChange={handleAmountChange}
+          inputMode="decimal"
+          required
+          className="h-auto w-full border-0 bg-transparent px-8 py-0 text-center text-5xl font-extrabold tracking-tight num shadow-none focus-visible:bg-transparent focus-visible:ring-0 short:text-4xl"
+        />
+        <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-2xl font-bold text-muted-foreground">{selectedCurrency.symbol}</span>
+      </div>
+
+      <AmountDisplay amount={amount} currency={selectedCurrency} conversionRate={conversionRate} isLoading={isLoading} />
+
       <QuickAmountButtons setPresetAmount={setPresetAmount} />
       <QuickZerosButtons addZeros={addZeros} />
     </div>

@@ -114,6 +114,14 @@ service cloud.firestore {
     }
   
     
+    // Per-fund aggregate maintained in the same batch as every transaction write (see src/utils/fundStats.ts).
+    // Anyone signed in can read it; only members of the fund can write it.
+    match /fundStats/{fundId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() &&
+                    request.auth.uid in get(/databases/$(database)/documents/funds/$(fundId)).data.members;
+    }
+
     // FCM Tokens collection rules
     match /fcmTokens/{userId} {
       // Allow users to read their own FCM tokens

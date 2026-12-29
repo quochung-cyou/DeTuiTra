@@ -15,6 +15,7 @@ import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { useApp } from "@/context/AppContext";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useHomeData } from "@/hooks/useHomeData";
@@ -22,9 +23,10 @@ import { useOverview } from "@/hooks/useOverview";
 
 function Panel({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={className}>
+    <section className={cn("min-w-0", className)}>
       <SectionTitle>{title}</SectionTitle>
-      <div className="rounded-3xl bg-card p-4 shadow-soft">{children}</div>
+      {/* overflow-x-auto: if something inside is ever wider than the card it scrolls instead of pushing the page */}
+      <div className="overflow-x-auto overscroll-x-contain rounded-3xl bg-card p-4 shadow-soft">{children}</div>
     </section>
   );
 }
@@ -33,7 +35,7 @@ export default function Dashboard() {
   const { currentUser, funds, hasInitiallyLoaded } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const { overview, transactions } = useOverview();
+  const { overview } = useOverview();
   useHomeData();
   const wide = useMediaQuery("(min-width: 768px)");
 
@@ -99,8 +101,8 @@ export default function Dashboard() {
           <div className="mt-8 space-y-6 md:mt-0">
             {wide && <NetPosition overview={overview} />}
             <Panel title="Ai nợ ai">{overview ? <PeopleLedger people={overview.people} /> : <Skeleton className="h-28 rounded-2xl" />}</Panel>
-            <Panel title="Chi tiêu theo thời gian">{overview ? <SpendingTrend transactions={transactions} /> : <Skeleton className="h-56 rounded-2xl" />}</Panel>
-            <div className="grid gap-6 lg:grid-cols-2">
+            <Panel title="Chi tiêu theo thời gian">{overview ? <SpendingTrend buckets={overview.buckets} /> : <Skeleton className="h-56 rounded-2xl" />}</Panel>
+            <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
               <Panel title="Tiền đi đâu">{overview ? <FundShare funds={overview.funds} spent={overview.spent} /> : <Skeleton className="h-48 rounded-2xl" />}</Panel>
               <Panel title="Gần đây">{overview ? <RecentActivity transactions={overview.recent} funds={funds} /> : <Skeleton className="h-48 rounded-2xl" />}</Panel>
             </div>

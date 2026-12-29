@@ -28,7 +28,7 @@ export function Donut({ slices, children }: { slices: Slice[]; children?: React.
           return <path key={s.key} d={arcPath(80, 80, R, a0, a1)} fill="none" stroke={`url(#dn-${s.key})`} strokeWidth={SW} strokeLinecap="round" />;
         })}
       </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+      <div className="absolute inset-[22%] grid min-w-0 place-items-center overflow-hidden text-center">{children}</div>
     </div>
   );
 }

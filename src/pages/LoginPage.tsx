@@ -1,5 +1,5 @@
 import { LoginForm } from "@/components/auth/LoginForm";
-import { CoinCluster, Starburst, Wordmark } from "@/components/art";
+import { LoginStage } from "@/components/auth/LoginStage";
 import { AppVersion } from "@/components/layout/AppVersion";
 import { useApp } from "@/context/AppContext";
 import { useEffect } from "react";
@@ -33,23 +33,14 @@ export function LoginPage({ noRedirect = false }: LoginPageProps) {
     return null; // Return nothing - skeleton will be shown by parent component
   }
 
-  // Always render the login form without waiting for auth check
+  // Portrait phone: stage on top + sheet sliding up. md+ / landscape phone: full-viewport split screen.
   return (
-    <div className="min-h-dvh md:flex md:items-center md:justify-center md:py-8">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[460px] flex-col overflow-hidden bg-gradient-to-b from-[#3B3BFF] via-primary to-[#0A0AA8] md:min-h-[780px] md:rounded-[40px] md:shadow-float">
-        {/* Stage */}
-        <Starburst className="pointer-events-none absolute -right-24 -top-24 h-[22rem] w-[22rem] text-white/[0.08]" spikes={22} />
-        <div aria-hidden className="pointer-events-none absolute -left-16 top-40 h-60 w-60 rounded-full bg-[#7B7BFF]/30 blur-3xl" />
-        <div className="relative flex flex-1 flex-col items-center justify-center px-6 pb-16 pt-14 text-center text-white">
-          <CoinCluster scale={1.05} className="mb-6" />
-          <h1 className="text-[44px] font-extrabold leading-none tracking-tight"><Wordmark text="Để Tui Trả" /></h1>
-          <p className="sheet-up mt-3 max-w-[26ch] text-[15px] text-white/75">Chia tiền nhóm gọn như một cái chạm.</p>
-        </div>
-
-        {/* Sheet */}
-        <div className="sheet-up relative -mt-8 rounded-t-[36px] bg-background px-6 pb-8 pt-8">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-[460px] flex-col overflow-hidden bg-primary md:grid md:h-dvh md:max-w-none md:grid-cols-[1.15fr_1fr] short:grid short:h-dvh short:max-w-none short:grid-cols-[1.15fr_1fr]">
+      <LoginStage />
+      <div className="sheet-up relative -mt-8 rounded-t-[36px] bg-background px-6 pb-8 pt-8 md:mt-0 md:flex md:flex-col md:items-center md:justify-center md:overflow-y-auto md:rounded-none md:px-12 md:py-8 short:mt-0 short:flex short:flex-col short:items-center short:justify-center short:overflow-y-auto short:rounded-none short:px-10 short:py-4">
+        <div className="w-full md:max-w-[400px] short:max-w-[360px]">
           <LoginForm />
-          <AppVersion className="mt-8" />
+          <AppVersion className="mt-8 short:hidden" />
         </div>
       </div>
     </div>

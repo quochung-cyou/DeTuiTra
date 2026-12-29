@@ -2,8 +2,8 @@
 // Usage: node seed.mjs            (emulators must be running)
 import admin from 'firebase-admin';
 
-process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
-process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:' + (process.env.EMU_FS_PORT || 8080);
+process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:' + (process.env.EMU_AUTH_PORT || 9099);
 admin.initializeApp({ projectId: 'jadeg-money' });
 const db = admin.firestore();
 const auth = admin.auth();
@@ -30,8 +30,8 @@ const FUNDS = [
 
 async function main() {
   // wipe
-  await fetch('http://127.0.0.1:8080/emulator/v1/projects/jadeg-money/databases/(default)/documents', { method: 'DELETE' });
-  await fetch('http://127.0.0.1:9099/emulator/v1/projects/jadeg-money/accounts', { method: 'DELETE' });
+  await fetch(`http://127.0.0.1:${process.env.EMU_FS_PORT || 8080}/emulator/v1/projects/jadeg-money/databases/(default)/documents`, { method: 'DELETE' });
+  await fetch(`http://127.0.0.1:${process.env.EMU_AUTH_PORT || 9099}/emulator/v1/projects/jadeg-money/accounts`, { method: 'DELETE' });
 
   for (const u of users) {
     await auth.createUser({ uid: u.uid, email: u.email, password: u.password, displayName: u.name });

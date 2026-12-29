@@ -1,6 +1,7 @@
-import type { Fund, Transaction } from "@/types";
+import type { Fund } from "@/types";
+import type { LastTx, StatsMap } from "./fundStats";
 import { suggestSettlements, settledRatio, type Balance, type Transfer } from "./settlements";
-import { calculateTransactionAmount } from "./transactionUtils";
+import { sumBuckets, type Buckets } from "./spendingStats";
 
 export interface FundSummary {
   fund: Fund;
@@ -26,55 +27,52 @@ export interface Overview {
   net: number;
   spent: number;
   people: PersonTotal[];
-  recent: Transaction[];
+  recent: LastTx[];
+  /** spending per day / month across all funds (feeds the home trend chart) */
+  buckets: Buckets;
 }
 
-const when = (t: Transaction) => t.date ?? t.createdAt;
-
-export function balancesOf(transactions: Transaction[]): Balance[] {
-  const m = new Map<string, number>();
-  for (const t of transactions) for (const s of t.splits) m.set(s.userId, (m.get(s.userId) ?? 0) + s.amount);
-  return [...m].map(([userId, amount]) => ({ userId, amount }));
-}
-
-/** Everything the home dashboard shows, derived from all of my funds' transactions. */
-export function buildOverview(funds: Fund[], transactions: Transaction[], me: string): Overview {
-  const byFund = new Map<string, Transaction[]>();
-  for (const t of transactions) {
-    const list = byFund.get(t.fundId);
-    if (list) list.push(t);
-    else byFund.set(t.fundId, [t]);
-  }
-
+/**
+ * Everything the home dashboard shows, derived from the per-fund aggregates (`fundStats`), never from raw
+ * transactions. Funds whose aggregate has not arrived yet are left out (the UI shows them without numbers).
+ */
+export function buildOverview(funds: Fund[], stats: StatsMap, me: string): Overview {
   const people = new Map<string, number>();
-  const summaries: FundSummary[] = funds.map((fund) => {
-    const txs = byFund.get(fund.id) ?? [];
-    const balances = balancesOf(txs).filter((b) => fund.members.includes(b.userId));
-    const spent = txs.reduce((s, t) => s + calculateTransactionAmount(t), 0);
+  const summaries: FundSummary[] = [];
+  const lasts: LastTx[] = [];
+  const buckets: Buckets[] = [];
+
+  for (const fund of funds) {
+    const s = stats[fund.id];
+    if (!s) continue;
+    const balances: Balance[] = Object.entries(s.balances).filter(([id]) => fund.members.includes(id)).map(([userId, amount]) => ({ userId, amount }));
     const transfers: Transfer[] = suggestSettlements(balances);
     for (const tr of transfers) {
       if (tr.to === me) people.set(tr.from, (people.get(tr.from) ?? 0) + tr.amount);
       else if (tr.from === me) people.set(tr.to, (people.get(tr.to) ?? 0) - tr.amount);
     }
-    return {
+    if (s.lastTx) lasts.push(s.lastTx);
+    buckets.push({ byDay: s.byDay, byMonth: s.byMonth });
+    summaries.push({
       fund,
       net: balances.find((b) => b.userId === me)?.amount ?? 0,
-      spent,
-      count: txs.length,
-      settled: settledRatio(balances, spent),
-      lastAt: txs.length ? Math.max(...txs.map(when)) : null,
-    };
-  });
+      spent: s.spent,
+      count: s.count,
+      settled: settledRatio(balances, s.spent),
+      lastAt: s.lastTx?.at ?? null,
+    });
+  }
 
-  const owedToMe = summaries.reduce((s, f) => s + Math.max(0, f.net), 0);
-  const iOwe = summaries.reduce((s, f) => s + Math.max(0, -f.net), 0);
+  const owedToMe = summaries.reduce((a, f) => a + Math.max(0, f.net), 0);
+  const iOwe = summaries.reduce((a, f) => a + Math.max(0, -f.net), 0);
   return {
     funds: summaries,
     owedToMe,
     iOwe,
     net: owedToMe - iOwe,
-    spent: summaries.reduce((s, f) => s + f.spent, 0),
+    spent: summaries.reduce((a, f) => a + f.spent, 0),
     people: [...people].map(([userId, amount]) => ({ userId, amount })).filter((p) => Math.abs(p.amount) > 0.5).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)),
-    recent: [...transactions].sort((a, b) => when(b) - when(a)).slice(0, 6),
+    recent: lasts.sort((a, b) => b.at - a.at).slice(0, 6),
+    buckets: sumBuckets(buckets),
   };
 }

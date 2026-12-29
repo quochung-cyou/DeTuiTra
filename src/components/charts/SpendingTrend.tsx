@@ -1,15 +1,24 @@
 import { useMemo, useState } from "react";
 import type { Transaction } from "@/types";
-import { dailySeries, monthlySeries, previousPeriod } from "@/utils/spendingStats";
+import { bucketTransactions, dailySeriesFromBuckets, monthlySeriesFromBuckets, previousPeriodFromBuckets, type Buckets } from "@/utils/spendingStats";
 import { AreaChart } from "./AreaChart";
 import { BarChart } from "./BarChart";
 import { RangeSwitch, type RangeKey } from "./RangeSwitch";
 
+interface Props {
+  /** raw transactions (fund page) ... */
+  transactions?: Transaction[];
+  /** ... or pre-aggregated buckets (home, from fundStats) */
+  buckets?: Buckets;
+  initial?: RangeKey;
+}
+
 /** Spending over time with a range switch: area for days, bars for months. */
-export function SpendingTrend({ transactions, initial = "30" }: { transactions: Transaction[]; initial?: RangeKey }) {
+export function SpendingTrend({ transactions, buckets, initial = "30" }: Props) {
   const [range, setRange] = useState<RangeKey>(initial);
-  const series = useMemo(() => (range === "6m" ? monthlySeries(transactions, 6) : dailySeries(transactions, Number(range))), [transactions, range]);
-  const prev = useMemo(() => (range === "6m" ? undefined : previousPeriod(transactions, Number(range))), [transactions, range]);
+  const b = useMemo(() => buckets ?? bucketTransactions(transactions ?? []), [buckets, transactions]);
+  const series = useMemo(() => (range === "6m" ? monthlySeriesFromBuckets(b.byMonth, 6) : dailySeriesFromBuckets(b.byDay, Number(range))), [b, range]);
+  const prev = useMemo(() => (range === "6m" ? undefined : previousPeriodFromBuckets(b.byDay, Number(range))), [b, range]);
   return (
     <div>
       <div className="mb-2 flex justify-end"><RangeSwitch value={range} onChange={setRange} /></div>

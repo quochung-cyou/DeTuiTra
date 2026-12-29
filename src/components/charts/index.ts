@@ -7,3 +7,5 @@ export { DeltaChip } from "./DeltaChip";
 export { compactVND } from "./geometry";
 export { RangeSwitch, type RangeKey } from "./RangeSwitch";
 export { SpendingTrend } from "./SpendingTrend";
+export { DonutCentre } from "./DonutCentre";
+export { ChartTip } from "./ChartTip";

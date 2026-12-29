@@ -1,5 +1,4 @@
-import { formatVND } from "@/components/app";
-import { Donut, type Slice } from "@/components/charts";
+import { Donut, DonutCentre, type Slice } from "@/components/charts";
 import type { FundSummary } from "@/utils/overview";
 
 const COLORS: [string, string][] = [["#8B5CF6", "#5B3CFF"], ["#34D399", "#10A36B"], ["#FBBF24", "#F59E0B"], ["#FB7185", "#F0541E"], ["#38BDF8", "#2563EB"], ["#C4B5FD", "#A78BFA"]];
@@ -12,16 +11,16 @@ export function FundShare({ funds, spent }: { funds: FundSummary[]; spent: numbe
   const slices: Slice[] = [...top.map((f, i) => ({ key: `f${i}`, value: f.spent, color: COLORS[i] })), ...(rest > 0 ? [{ key: "rest", value: rest, color: COLORS[5] }] : [])];
   if (!spent) return <p className="py-6 text-center text-sm text-muted-foreground">Chưa có chi tiêu nào.</p>;
   return (
-    <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
+    <div className="grid min-w-0 gap-4 [&>*]:min-w-0">
       <Donut slices={slices}>
-        <div><p className="text-xs text-muted-foreground">Tổng chi</p><p className="text-base font-bold num">{formatVND(spent)}</p></div>
+        <DonutCentre label="Tổng chi" value={spent} />
       </Donut>
       <ul className="space-y-2">
         {slices.map((s, i) => (
           <li key={s.key} className="flex items-center gap-2.5 text-sm">
             <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: `linear-gradient(135deg, ${s.color[0]}, ${s.color[1]})` }} />
             <span className="min-w-0 flex-1 truncate">{top[i]?.fund.name ?? "Khác"}</span>
-            <span className="text-muted-foreground num">{Math.round((s.value / spent) * 100)}%</span>
+            <span className="shrink-0 text-muted-foreground num">{Math.round((s.value / spent) * 100)}%</span>
           </li>
         ))}
       </ul>

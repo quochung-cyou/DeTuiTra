@@ -2,55 +2,20 @@ import { Button } from "@/components/ui/button";
 
 interface FormActionButtonsProps {
   amount: string;
-  validateForm: (options: { showErrors: boolean, forceUpdate: boolean }) => boolean;
   handleSheetOpenChange: (open: boolean) => void;
 }
 
-export function FormActionButtons({
-  amount,
-  validateForm,
-  handleSheetOpenChange
-}: FormActionButtonsProps) {
+export function FormActionButtons({ amount, handleSheetOpenChange }: FormActionButtonsProps) {
   const isAmountValid = !!amount && parseInt(amount) > 0;
-  
-  const handleValidateClick = () => {
-    validateForm({ showErrors: true, forceUpdate: true });
-    // Scroll to the top where errors are displayed
-    const contentElement = document.querySelector('.transaction-form-content');
-    if (contentElement) {
-      contentElement.scrollTop = 0;
-    }
-  };
 
   return (
-    <div className="px-6 py-5 border-t mt-auto sticky bottom-0 bg-background z-10 shadow-md">
-      <div className="flex justify-between gap-4 mb-3">
-        <Button 
-          type="button" 
-          variant="secondary" 
-          onClick={handleValidateClick} 
-          className="flex-1 h-10"
-        >
-          Kiểm tra lỗi
-        </Button>
-      </div>
-      <div className="flex justify-between gap-4">
-        <Button 
-          type="button" 
-          variant="outline" 
-          onClick={() => handleSheetOpenChange(false)} 
-          className="flex-1 h-12"
-        >
-          Hủy
-        </Button>
-        <Button 
-          type="submit" 
-          disabled={!isAmountValid} 
-          className="flex-1 h-12"
-        >
-          Thêm giao dịch
-        </Button>
-      </div>
+    <div className="z-10 mt-auto flex gap-3 bg-gradient-to-t from-background via-background to-background/0 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 short:py-3">
+      <Button type="button" variant="outline" size="lg" onClick={() => handleSheetOpenChange(false)} className="shrink-0 px-6">
+        Hủy
+      </Button>
+      <Button type="submit" size="lg" disabled={!isAmountValid} className="flex-1">
+        Thêm giao dịch
+      </Button>
     </div>
   );
 }

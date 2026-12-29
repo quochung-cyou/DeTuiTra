@@ -1,4 +1,4 @@
-import { addMonths, endOfMonth, format, startOfDay, startOfMonth, subDays } from "date-fns";
+import { addMonths, format, startOfDay, startOfMonth, subDays } from "date-fns";
 import type { Transaction } from "@/types";
 import { calculateTransactionAmount } from "./transactionUtils";
 
@@ -11,37 +11,56 @@ export interface Point {
 
 const when = (t: Transaction) => new Date(t.date ?? t.createdAt);
 
-/** Spending per day for the last `days` days (zeros included, oldest first). */
-export function dailySeries(transactions: Transaction[], days: number, now = new Date()): Point[] {
-  const start = startOfDay(subDays(now, days - 1));
-  const buckets = new Map<string, number>();
+/** Pre-aggregated spending: the shape of `fundStats.byDay` / `byMonth` (keys `yyyy-MM-dd` / `yyyy-MM`). */
+export interface Buckets {
+  byDay: Record<string, number>;
+  byMonth: Record<string, number>;
+}
+
+/** Bucket raw transactions into the same maps the database aggregate keeps. */
+export function bucketTransactions(transactions: Transaction[]): Buckets {
+  const byDay: Record<string, number> = {};
+  const byMonth: Record<string, number> = {};
   for (const t of transactions) {
     const d = when(t);
-    if (d < start || d > now) continue;
-    const k = format(d, "yyyy-MM-dd");
-    buckets.set(k, (buckets.get(k) ?? 0) + calculateTransactionAmount(t));
+    const a = calculateTransactionAmount(t);
+    const dk = format(d, "yyyy-MM-dd");
+    const mk = format(d, "yyyy-MM");
+    byDay[dk] = (byDay[dk] ?? 0) + a;
+    byMonth[mk] = (byMonth[mk] ?? 0) + a;
   }
+  return { byDay, byMonth };
+}
+
+/** Add several buckets together (all funds on the home screen). */
+export function sumBuckets(list: Buckets[]): Buckets {
+  const out: Buckets = { byDay: {}, byMonth: {} };
+  for (const b of list) {
+    for (const k in b.byDay) out.byDay[k] = (out.byDay[k] ?? 0) + b.byDay[k];
+    for (const k in b.byMonth) out.byMonth[k] = (out.byMonth[k] ?? 0) + b.byMonth[k];
+  }
+  return out;
+}
+
+/** Spending per day for the last `days` days (zeros included, oldest first). */
+export function dailySeriesFromBuckets(byDay: Record<string, number>, days: number, now = new Date()): Point[] {
   return Array.from({ length: days }, (_, i) => {
     const at = startOfDay(subDays(now, days - 1 - i));
-    return { at, label: format(at, "dd/MM"), value: buckets.get(format(at, "yyyy-MM-dd")) ?? 0 };
+    return { at, label: format(at, "dd/MM"), value: byDay[format(at, "yyyy-MM-dd")] ?? 0 };
   });
 }
 
 /** Spending per calendar month for the last `months` months (oldest first). */
-export function monthlySeries(transactions: Transaction[], months: number, now = new Date()): Point[] {
+export function monthlySeriesFromBuckets(byMonth: Record<string, number>, months: number, now = new Date()): Point[] {
   const first = startOfMonth(addMonths(now, -(months - 1)));
-  const buckets = new Map<string, number>();
-  for (const t of transactions) {
-    const d = when(t);
-    if (d < first || d > endOfMonth(now)) continue;
-    const k = format(d, "yyyy-MM");
-    buckets.set(k, (buckets.get(k) ?? 0) + calculateTransactionAmount(t));
-  }
   return Array.from({ length: months }, (_, i) => {
     const at = startOfMonth(addMonths(first, i));
-    return { at, label: `T${format(at, "M")}`, value: buckets.get(format(at, "yyyy-MM")) ?? 0 };
+    return { at, label: `T${format(at, "M")}`, value: byMonth[format(at, "yyyy-MM")] ?? 0 };
   });
 }
+
+export const dailySeries = (transactions: Transaction[], days: number, now = new Date()): Point[] => dailySeriesFromBuckets(bucketTransactions(transactions).byDay, days, now);
+export const monthlySeries = (transactions: Transaction[], months: number, now = new Date()): Point[] => monthlySeriesFromBuckets(bucketTransactions(transactions).byMonth, months, now);
 
 /** Total paid per payer, biggest first. */
 export function spendByPayer(transactions: Transaction[]): { userId: string; amount: number }[] {
@@ -93,3 +112,5 @@ export function insights(transactions: Transaction[], memberCount: number): Insi
 export function previousPeriod(transactions: Transaction[], days: number, now = new Date()): Point[] {
   return dailySeries(transactions, days, subDays(now, days));
 }
+
+export const previousPeriodFromBuckets = (byDay: Record<string, number>, days: number, now = new Date()): Point[] => dailySeriesFromBuckets(byDay, days, subDays(now, days));

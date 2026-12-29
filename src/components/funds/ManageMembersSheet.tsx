@@ -100,12 +100,12 @@ export function ManageMembersSheet({ fund, children }: Props) {
         <SheetTrigger asChild>{children}</SheetTrigger>
         <SheetContent>
           <SheetHeader className="mb-5">
-            <SheetTitle>Thành viên</SheetTitle>
+            <SheetTitle className="text-2xl font-extrabold tracking-tight">Thành viên</SheetTitle>
             <SheetDescription>{members.length} người trong “{live.name}”</SheetDescription>
           </SheetHeader>
 
-          <form onSubmit={invite} className="mb-6">
-            <label htmlFor="invite-email" className="mb-2 block text-sm font-medium">Mời bằng email</label>
+          <form onSubmit={invite} className="mb-6 rounded-[24px] bg-card p-4 shadow-soft">
+            <label htmlFor="invite-email" className="mb-2 block text-sm font-semibold">Mời bằng email</label>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Mail className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
@@ -135,25 +135,28 @@ export function ManageMembersSheet({ fund, children }: Props) {
             )}
           </form>
 
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {members.map((m) => {
               const isMe = m.id === currentUser?.id;
               const isOwner = m.id === live.createdBy;
               return (
-                <li key={m.id} className="flex items-center gap-3 rounded-2xl bg-secondary px-3 py-2.5">
+                <li key={m.id} className="flex items-center gap-3 rounded-[20px] bg-card px-3 py-2.5 shadow-soft">
                   <Avatar className="h-10 w-10">
                     <AvatarImage src={m.photoURL} alt={m.displayName} />
-                    <AvatarFallback className="bg-card font-semibold">{m.displayName.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="bg-tint-blue font-semibold">{m.displayName.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-medium">
                       {m.displayName}
                       {isMe && <span className="ml-1.5 text-muted-foreground">(bạn)</span>}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">{isOwner ? "Chủ quỹ" : m.email}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {isOwner && <span className="mr-1.5 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold text-background">Chủ quỹ</span>}
+                      {m.email}
+                    </p>
                   </div>
                   {!isMe && !isOwner && (
-                    <button aria-label={`Xoá ${m.displayName}`} onClick={() => setToRemove(m.id)} className="press grid h-9 w-9 place-items-center rounded-full bg-card text-destructive">
+                    <button aria-label={`Xoá ${m.displayName}`} onClick={() => setToRemove(m.id)} className="press grid h-9 w-9 place-items-center rounded-full bg-destructive/10 text-destructive">
                       <UserMinus className="h-4 w-4" />
                     </button>
                   )}

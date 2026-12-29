@@ -1,10 +1,11 @@
 import { useId, useRef, useState } from "react";
 import type { Point } from "@/utils/spendingStats";
+import { ChartTip } from "./ChartTip";
 import { compactVND, niceMax, smoothPath } from "./geometry";
 
 const W = 340;
 const H = 190;
-const PAD = { l: 34, r: 10, t: 16, b: 24 };
+const PAD0 = { l: 34, r: 18, t: 16, b: 24 };
 
 /** Smooth gradient area chart with a scrubbable tooltip (touch or mouse), like the net-worth chart in the references. */
 export function AreaChart({ data, compare, format = (n) => `${Math.round(n).toLocaleString("vi-VN")} ₫` }: { data: Point[]; compare?: Point[]; format?: (n: number) => string }) {
@@ -13,6 +14,8 @@ export function AreaChart({ data, compare, format = (n) => `${Math.round(n).toLo
   const [hover, setHover] = useState<number | null>(null);
 
   const max = niceMax(Math.max(...data.map((d) => d.value), ...(compare ?? []).map((d) => d.value), 0));
+  // the left gutter grows with the longest axis label (e.g. "1000tỷ") so it is never clipped
+  const PAD = { ...PAD0, l: Math.max(PAD0.l, compactVND(max).length * 5.6 + 12) };
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
   const x = (i: number) => PAD.l + (data.length === 1 ? iw / 2 : (i / (data.length - 1)) * iw);
@@ -38,7 +41,7 @@ export function AreaChart({ data, compare, format = (n) => `${Math.round(n).toLo
     <svg
       ref={ref}
       viewBox={`0 0 ${W} ${H}`}
-      className="w-full touch-pan-y select-none"
+      className="mx-auto w-full max-w-[620px] touch-pan-y select-none"
       role="img"
       aria-label="Biểu đồ chi tiêu theo thời gian"
       onPointerMove={onMove}
@@ -71,10 +74,7 @@ export function AreaChart({ data, compare, format = (n) => `${Math.round(n).toLo
         <g>
           <line x1={tipX} x2={tipX} y1={PAD.t} y2={PAD.t + ih} stroke="hsl(240 86% 50%)" strokeOpacity="0.35" strokeDasharray="3 3" />
           <circle cx={tipX} cy={pts[active].y} r="5.5" fill="#fff" stroke="hsl(240 86% 50%)" strokeWidth="2.5" />
-          <g transform={`translate(${Math.min(W - 70, Math.max(70, tipX))} ${Math.max(14, pts[active].y - 30)})`}>
-            <rect x="-62" y="-13" width="124" height="26" rx="13" fill="#15110A" />
-            <text textAnchor="middle" y="4" fontSize="10.5" fontWeight="600" fill="#fff">{tip.label} · {format(tip.value)}</text>
-          </g>
+          <ChartTip x={tipX} y={Math.max(14, pts[active].y - 30)} text={`${tip.label} · ${format(tip.value)}`} chartWidth={W} />
         </g>
       )}
     </svg>

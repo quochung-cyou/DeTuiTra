@@ -25,8 +25,8 @@ export function AmountDisplay({ amount, currency, conversionRate, isLoading }: A
   const convertedAmount = needsConversion ? Math.round(absAmount * (conversionRate || 1)) : absAmount;
   
   return (
-    <div className="text-sm text-muted-foreground mt-2 space-y-2 p-3 bg-accent/30 rounded-md">
-      <div className="font-medium text-base flex items-center gap-2">
+    <div className="mt-1 space-y-1.5 rounded-2xl bg-secondary/70 px-3 py-2 text-center text-sm text-muted-foreground">
+      <div className="hidden">
         <span>
           {isNegative ? '-' : ''}{formatNumberWithSeparators(absAmount)} {displayCurrency.code}
         </span>
@@ -34,7 +34,7 @@ export function AmountDisplay({ amount, currency, conversionRate, isLoading }: A
       
       {/* Show conversion to VND if needed */}
       {needsConversion && (
-        <div className="flex items-center gap-2 text-sm border-t border-accent pt-2 mt-2">
+        <div className="flex items-center gap-2 text-sm justify-center">
           {isLoading ? (
             <div className="flex items-center gap-2">
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -53,7 +53,7 @@ export function AmountDisplay({ amount, currency, conversionRate, isLoading }: A
         </div>
       )}
       
-      <div className="text-xs italic">
+      <div className="text-xs italic first-letter:uppercase">
         {numberToVietnameseText(needsConversion ? convertedAmount.toString() : amount)}
       </div>
     </div>

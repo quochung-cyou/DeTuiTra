@@ -20,3 +20,6 @@
     letter-spacing: -0.025em;
   }
 }
+
+/* Safety net: no single wide element may ever make the whole page scroll sideways. */
+html, body { overflow-x: clip; }

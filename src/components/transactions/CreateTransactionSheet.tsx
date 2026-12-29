@@ -281,15 +281,24 @@ export function CreateTransactionSheet({
       <SheetTrigger asChild>
         {children}
       </SheetTrigger>
-      <SheetContent className="w-full sm:max-w-md flex flex-col h-[100dvh] p-0 overflow-hidden border-l-0 sm:border-l">
+      <SheetContent className="flex h-[100dvh] w-full flex-col overflow-hidden border-l-0 p-0 sm:max-w-md sm:border-l">
         <TransactionSheetHeader fundName={fund.name} />
         
-        <form onSubmit={handleSubmit} className="flex flex-col h-full">
-          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-8 transaction-form-content" style={{ maxHeight: 'calc(100vh - 180px)', paddingBottom: '120px' }}>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4 space-y-6 transaction-form-content">
             <ValidationErrorsDisplay 
               errors={validationErrors.map(error => error.message)} 
               showValidation={showValidation} 
               onDismiss={() => setShowValidation(false)} 
+            />
+            
+            {/* @ts-ignore - TypeScript is having issues with the props */}
+            <AmountInput 
+              amount={formData.amount} 
+              handleAmountChange={handleAmountChange} 
+              setPresetAmount={setPresetAmount} 
+              addZeros={addZeros}
+              onCurrencyChange={onCurrencyChangeHandler}
             />
             
             {/* @ts-ignore - TypeScript is having issues with the props */}
@@ -301,15 +310,6 @@ export function CreateTransactionSheet({
             
             <CategoryPicker value={category} onChange={setCategory} suggested={suggestedCategory} />
 
-            {/* @ts-ignore - TypeScript is having issues with the props */}
-            <AmountInput 
-              amount={formData.amount} 
-              handleAmountChange={handleAmountChange} 
-              setPresetAmount={setPresetAmount} 
-              addZeros={addZeros}
-              onCurrencyChange={onCurrencyChangeHandler}
-            />
-            
             <SplitSection 
               memberUsers={memberUsers}
               splits={formData.splits}
@@ -333,7 +333,6 @@ export function CreateTransactionSheet({
           
           <FormActionButtons 
             amount={formData.amount}
-            validateForm={validateForm}
             handleSheetOpenChange={handleSheetOpenChange}
           />
         </form>

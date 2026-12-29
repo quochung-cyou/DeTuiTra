@@ -1,27 +1,51 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
-import { getTransactionsForFunds } from "@/firebase/transactionService";
+import { loadFundStats, readFundStatsFromCache } from "@/firebase/fundStatsService";
+import type { FundStats, StatsMap } from "@/utils/fundStats";
 import { buildOverview } from "@/utils/overview";
-import type { Transaction } from "@/types";
+import { readStatsCache, writeStatsCache } from "@/utils/statsCache";
+
+const same = (a?: FundStats, b?: FundStats) => !!a && !!b && a.updatedAt === b.updatedAt && a.count === b.count && a.spent === b.spent;
 
 /**
- * Cross-fund numbers for the home dashboard. Fetched once per set of funds, after the first paint
- * (idle), so it never competes with the fund list for the critical path.
+ * Cross-fund numbers for the home dashboard, stale-while-revalidate over three layers:
+ * localStorage copy (instant, synchronous) -> Firestore on-disk cache -> server (self-healing aggregates).
+ * Never blocks the fund list; the numbers fill in as soon as any layer has them.
  */
 export function useOverview() {
   const { funds, currentUser, hasInitiallyLoaded } = useApp();
-  const [all, setAll] = useState<{ key: string; txs: Transaction[] } | null>(null);
+  const uid = currentUser?.id;
   const key = funds.map((f) => f.id).sort().join(",");
+  const local = useMemo(() => (uid ? readStatsCache(uid) : {}), [uid]);
+  const [fresh, setFresh] = useState<StatsMap>({});
+  const freshRef = useRef<StatsMap>({});
 
   useEffect(() => {
-    if (!hasInitiallyLoaded || !key) return;
+    if (!hasInitiallyLoaded || !key || !uid) return;
     let cancelled = false;
-    const run = () => getTransactionsForFunds(key.split(",")).then((txs) => !cancelled && setAll({ key, txs })).catch((e) => console.error("overview:", e));
+    const ids = key.split(",");
+    const merge = (next: StatsMap) => {
+      const prev = freshRef.current;
+      if (Object.keys(next).every((id) => same(prev[id], next[id]))) return;
+      freshRef.current = { ...prev, ...next };
+      if (!cancelled) setFresh(freshRef.current);
+    };
+    const run = async () => {
+      merge(await readFundStatsFromCache(ids));
+      const server = await loadFundStats(ids, (id, s) => { merge({ [id]: s }); writeStatsCache(uid, { ...local, ...freshRef.current }); });
+      merge(server);
+      writeStatsCache(uid, { ...local, ...freshRef.current });
+    };
     const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    const id = ric ? ric(run, { timeout: 1500 }) : window.setTimeout(run, 400);
+    const go = () => { run().catch((e) => console.error("overview:", e)); };
+    const id = ric ? ric(go, { timeout: 300 }) : window.setTimeout(go, 50);
     return () => { cancelled = true; if (!ric) clearTimeout(id); };
-  }, [key, hasInitiallyLoaded]);
+  }, [key, uid, hasInitiallyLoaded, local]);
 
-  const data = useMemo(() => (all && all.key === key && currentUser ? { overview: buildOverview(funds, all.txs, currentUser.id), transactions: all.txs } : null), [all, key, funds, currentUser]);
-  return { loading: !!key && !data, overview: data?.overview ?? null, transactions: data?.transactions ?? [] };
+  const overview = useMemo(() => {
+    if (!uid || !key) return null;
+    const stats = { ...local, ...fresh };
+    return funds.some((f) => stats[f.id]) ? buildOverview(funds, stats, uid) : null;
+  }, [funds, uid, key, local, fresh]);
+  return { loading: !!key && !overview, overview };
 }

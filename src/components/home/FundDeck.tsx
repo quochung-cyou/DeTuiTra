@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Amount, AvatarStack, tintFor } from "@/components/app";
+import { Amount, AvatarStack, FitText, formatVND, tintFor } from "@/components/app";
 import { Starburst } from "@/components/art";
 import { HatchedProgress } from "@/components/charts";
 import { useApp } from "@/context/AppContext";
@@ -38,7 +38,7 @@ function DeckCard({ fund, summary }: { fund: Fund; summary?: FundSummary }) {
       </div>
       <div>
         {summary && <p className="text-xs font-medium text-black/55">{state}</p>}
-        <p className="text-[26px] font-extrabold leading-tight tracking-tight num">{summary ? <Amount value={Math.abs(net)} /> : <span className="opacity-30">•••••</span>}</p>
+        <FitText chars={summary ? formatVND(Math.abs(net)).length : 6} max={26} min={16} className="font-extrabold leading-tight tracking-tight num">{summary ? <Amount value={Math.abs(net)} /> : <span className="opacity-30">•••••</span>}</FitText>
         <div className="mt-2.5 flex items-center gap-3">
           <AvatarStack ids={fund.members} max={4} size={22} />
           {summary && <HatchedProgress className="h-2 flex-1 bg-white/40" value={summary.settled * 100} tone="primary" />}

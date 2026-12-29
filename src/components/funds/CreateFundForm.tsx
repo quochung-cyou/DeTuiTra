@@ -4,7 +4,8 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { BackButton, FundIcon } from "@/components/app";
+import { BackButton } from "@/components/app";
+import { FundPreviewCard } from "@/components/funds/FundPreviewCard";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
@@ -29,41 +30,45 @@ export function CreateFundForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-lg animate-in fade-in-0 duration-200">
-      <div className="mb-6 flex items-center gap-3">
+    <form onSubmit={handleSubmit} className="mx-auto max-w-lg animate-in fade-in-0 duration-200 md:max-w-4xl short:max-w-4xl">
+      <div className="mb-5 flex items-center gap-3">
         <BackButton to="/dashboard" />
         <h1 className="flex-1 pr-11 text-center text-lg font-semibold">Quỹ mới</h1>
       </div>
 
-      <div className="mb-6 flex flex-col items-center">
-        <FundIcon id={selectedIcon} icon={selectedIcon} className="h-24 w-24 rounded-[32px] text-5xl" />
-        <p className="mt-3 max-w-full truncate text-xl font-semibold">{name.trim() || "Tên quỹ"}</p>
-      </div>
+      <div className="grid gap-6 md:grid-cols-2 md:items-start md:gap-10 short:grid-cols-2 short:items-start short:gap-6">
+        <div className="flex flex-col items-center md:sticky md:top-6 md:order-2 md:rounded-[36px] md:bg-card md:px-6 md:py-12 md:shadow-soft short:order-2">
+          <p className="mb-3 hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground md:block">Xem trước</p>
+          <FundPreviewCard name={name} description={description} icon={selectedIcon} memberId={currentUser?.id ?? ""} />
+        </div>
 
-      <div className="space-y-3">
-        <Input id="name" aria-label="Tên quỹ" placeholder="Tên quỹ (vd: Chuyến Đà Lạt)" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
-        <Textarea id="description" aria-label="Mô tả" placeholder="Mô tả ngắn (không bắt buộc)" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-      </div>
+        <div className="md:order-1 short:order-1">
+          <div className="space-y-3">
+            <Input id="name" aria-label="Tên quỹ" placeholder="Tên quỹ (vd: Chuyến Đà Lạt)" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+            <Textarea id="description" aria-label="Mô tả" placeholder="Mô tả ngắn (không bắt buộc)" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </div>
 
-      <p className="mb-2 mt-6 text-sm font-medium">Biểu tượng</p>
-      <div className="grid grid-cols-8 gap-1.5 sm:gap-2">
-        {icons.map((icon) => (
-          <button
-            key={icon}
-            type="button"
-            aria-label={icon}
-            aria-pressed={selectedIcon === icon}
-            onClick={() => setSelectedIcon(icon)}
-            className={cn("press grid aspect-square place-items-center rounded-2xl text-xl sm:text-2xl", selectedIcon === icon ? "bg-foreground/10 ring-2 ring-foreground" : "bg-card shadow-soft")}
-          >
-            {icon}
-          </button>
-        ))}
-      </div>
+          <p className="mb-2 mt-5 text-sm font-medium">Biểu tượng</p>
+          <div className="grid grid-cols-8 gap-1.5 sm:gap-2">
+            {icons.map((icon) => (
+              <button
+                key={icon}
+                type="button"
+                aria-label={icon}
+                aria-pressed={selectedIcon === icon}
+                onClick={() => setSelectedIcon(icon)}
+                className={cn("press grid aspect-square place-items-center rounded-2xl text-xl sm:text-2xl short:text-lg", selectedIcon === icon ? "bg-foreground/10 ring-2 ring-foreground" : "bg-card shadow-soft")}
+              >
+                {icon}
+              </button>
+            ))}
+          </div>
 
-      <Button type="submit" size="lg" className="mt-8 w-full" disabled={!name.trim() || busy}>
-        {busy ? <Loader2 className="animate-spin" /> : "Tạo quỹ"}
-      </Button>
+          <Button type="submit" size="lg" className="mt-6 w-full" disabled={!name.trim() || busy}>
+            {busy ? <Loader2 className="animate-spin" /> : "Tạo quỹ"}
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }

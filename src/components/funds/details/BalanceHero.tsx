@@ -1,5 +1,5 @@
 import { Coin, Starburst } from "@/components/art";
-import { formatVND } from "@/components/app";
+import { FitText, formatVND } from "@/components/app";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -30,9 +30,9 @@ export function BalanceHero({ balance, spent, count, loaded }: Props) {
       <span className={cn("relative inline-block rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-0", skin.chip)}>
         {settled ? "Đã cân bằng" : balance > 0 ? "Bạn sẽ nhận lại" : "Bạn cần trả"}
       </span>
-      <p className="relative mt-3 text-[44px] short:text-[32px] font-extrabold leading-none tracking-tight num">
+      <FitText chars={formatVND(Math.abs(balance)).length} max={44} min={20} className="relative mt-3 font-extrabold leading-none tracking-tight num short:!text-[32px]">
         {loaded ? formatVND(Math.abs(balance)) : LOADING}
-      </p>
+      </FitText>
       <div className="relative mt-5 short:mt-3 flex items-center gap-3 text-[13px] text-foreground/70">
         <span><b className="font-semibold text-foreground num">{loaded ? formatVND(spent) : "···"}</b> đã chi</span>
         <span className="h-1 w-1 rounded-full bg-foreground/30" />
