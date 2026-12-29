@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search } from "lucide-react";
+import { formatNumberWithSeparators } from "@/lib/utils";
 
 interface User {
   id: string;
@@ -26,6 +27,7 @@ interface ParticipantSelectionPopupProps {
   onConfirm: (selectedParticipantIds: string[]) => void;
   currency?: { code: string; name: string; symbol: string; flag?: string };
   convertedAmount?: number | null;
+  total?: number;
 }
 
 export function ParticipantSelectionPopup({
@@ -35,7 +37,8 @@ export function ParticipantSelectionPopup({
   currentUserId,
   onConfirm,
   currency,
-  convertedAmount
+  convertedAmount,
+  total = 0
 }: ParticipantSelectionPopupProps) {
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -78,12 +81,15 @@ export function ParticipantSelectionPopup({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Chọn người tham gia</DialogTitle>
+          <DialogTitle>Chia cho những ai?</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-4 py-4">
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            Tick những người <b className="font-semibold text-foreground">cùng dùng khoản này</b>. Số tiền chia đều cho họ; ai không được tick sẽ không phải trả gì.
+          </p>
           <div className="relative">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -122,11 +128,11 @@ export function ParticipantSelectionPopup({
                 </Avatar>
                 <label 
                   htmlFor={`participant-${member.id}`}
-                  className="flex-1 text-sm cursor-pointer"
+                  className="min-w-0 flex-1 cursor-pointer break-words text-sm leading-snug"
                 >
                   {member.displayName}
                   {member.id === currentUserId && (
-                    <span className="ml-2 text-xs text-muted-foreground">(Tôi)</span>
+                    <span className="ml-2 text-xs text-muted-foreground">(Bạn - người trả tiền)</span>
                   )}
                 </label>
               </div>
@@ -134,6 +140,15 @@ export function ParticipantSelectionPopup({
           </div>
         </div>
         
+        {total > 0 && selectedParticipantIds.length > 0 && (
+          <p role="status" className="rounded-2xl bg-tint-blue/60 p-3 text-[13px] leading-snug">
+            {formatNumberWithSeparators(total)} ₫ chia đều cho <b>{selectedParticipantIds.length} người</b>: mỗi người{" "}
+            <b>{formatNumberWithSeparators(Math.floor(total / selectedParticipantIds.length))} ₫</b>.
+            {selectedParticipantIds.includes(currentUserId)
+              ? " Bạn cũng dùng phần của mình nên chỉ nhận lại phần của những người còn lại."
+              : " Bạn không dùng phần nào nên nhận lại toàn bộ."}
+          </p>
+        )}
         <DialogFooter className="flex justify-between">
           <Button type="button" variant="outline" onClick={onClose}>
             Hủy

@@ -3,18 +3,19 @@ import { vi } from "date-fns/locale";
 import { Link } from "react-router-dom";
 import { FundIcon, formatVND } from "@/components/app";
 import { useApp } from "@/context/AppContext";
+import { useShortNames } from "@/hooks/useShortNames";
 import type { Fund } from "@/types";
 import type { LastTx } from "@/utils/fundStats";
 
 /** Latest transactions across funds; each row opens its fund. */
 export function RecentActivity({ transactions, funds }: { transactions: LastTx[]; funds: Fund[] }) {
-  const { getUserById, currentUser } = useApp();
+  const nameOf = useShortNames(transactions.map((t) => t.paidBy));
   if (transactions.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Chưa có giao dịch nào.</p>;
   return (
     <ul className="divide-y divide-border/60">
       {transactions.map((t) => {
         const fund = funds.find((f) => f.id === t.fundId);
-        const payer = t.paidBy === currentUser?.id ? "Bạn" : getUserById(t.paidBy)?.displayName ?? "Ai đó";
+        const payer = nameOf(t.paidBy);
         return (
           <li key={t.id}>
             <Link to={`/funds/${t.fundId}`} className="press flex items-center gap-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/40">

@@ -145,20 +145,19 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<R
           {/* Current user balance */}
           {currentUser && (
             <div className="p-4 rounded-lg bg-muted/50 border">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-10 w-10">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <div className="flex min-w-0 flex-1 basis-40 items-center gap-2">
+                  <Avatar className="h-10 w-10 shrink-0">
                     <AvatarImage src={currentUser.photoURL} alt={currentUser.displayName} />
                     <AvatarFallback>{currentUser.displayName.charAt(0)}</AvatarFallback>
                   </Avatar>
-                  <div>
-                    <div className="font-medium">{currentUser.displayName}</div>
-                    <div className="text-sm text-muted-foreground">Số dư hiện tại</div>
+                  <div className="min-w-0">
+                    <div className="break-words font-medium leading-snug">{currentUser.displayName}</div>
+                    <div className="text-sm text-muted-foreground">Tình trạng của bạn trong quỹ</div>
                   </div>
                 </div>
-                <Badge variant={currentUserBalance >= 0 ? "outline" : "destructive"} className="ml-auto text-sm font-medium">
-                  {formatNumberWithSeparators(Math.abs(currentUserBalance))} VND
-                  {currentUserBalance >= 0 ? " (dương)" : " (âm)"}
+                <Badge variant={currentUserBalance >= 0 ? "outline" : "destructive"} className="ml-auto max-w-full whitespace-normal break-words text-sm font-medium">
+                  {currentUserBalance >= 0 ? "Được nhận lại " : "Bạn đang nợ "}{formatNumberWithSeparators(Math.abs(currentUserBalance))} VND
                 </Badge>
               </div>
               
@@ -178,8 +177,11 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<R
 
           {/* Select user section */}
           <div className="space-y-2">
-            <Label>Chọn người nhận</Label>
-            <div className="grid grid-cols-2 gap-2 mt-2">
+            <Label>Bạn trả tiền cho ai?</Label>
+            <p className="text-[13px] leading-snug text-muted-foreground">
+              Dùng khi bạn đã chuyển tiền thật cho một người để trả khoản nợ. Chọn người đó, nhập số tiền, app sẽ ghi lại để số dư của hai người được cân bằng.
+            </p>
+            <div className="mt-2 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
               {memberUsers.map((user) => {
                 // Find this user's balance
                 const userBalance = balances.find(b => b.userId === user.id);
@@ -190,17 +192,17 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<R
                     key={user.id}
                     type="button"
                     variant={selectedUser?.id === user.id ? "default" : "outline"}
-                    className="flex items-center gap-2 h-auto py-2 justify-start relative"  
+                    className="relative flex h-auto min-w-0 items-center justify-start gap-2 whitespace-normal py-2 text-left"
                     onClick={() => setSelectedUser(user)}
                   >
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="h-8 w-8 shrink-0">
                       <AvatarImage src={user.photoURL} alt={user.displayName} />
                       <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                     </Avatar>
-                    <div className="flex flex-col items-start">
-                      <span className="font-medium truncate">{user.displayName}</span>
-                      <span className={`text-xs ${balanceAmount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {formatNumberWithSeparators(Math.abs(balanceAmount))} {balanceAmount >= 0 ? '+' : '-'}
+                    <div className="flex min-w-0 flex-1 flex-col items-start">
+                      <span className="line-clamp-2 break-words font-medium leading-snug" title={user.displayName}>{user.displayName}</span>
+                      <span className={`text-xs ${selectedUser?.id === user.id ? 'text-primary-foreground/80' : balanceAmount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        {balanceAmount >= 0 ? 'Được nhận ' : 'Đang nợ '}<span className="whitespace-nowrap">{formatNumberWithSeparators(Math.abs(balanceAmount))}</span>
                       </span>
                     </div>
                     {user.bankAccount && (
@@ -358,25 +360,25 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<R
           {selectedUser && amount && parseInt(amount) > 0 && (
             <div className="bg-muted/50 p-4 rounded-lg space-y-3 border">
               <h3 className="font-medium">Tóm tắt giao dịch:</h3>
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-6 w-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Avatar className="h-6 w-6 shrink-0">
                     <AvatarImage src={selectedUser.photoURL} alt={selectedUser.displayName} />
                     <AvatarFallback>{selectedUser.displayName.charAt(0)}</AvatarFallback>
                   </Avatar>
-                  <span>{selectedUser.displayName}</span>
+                  <span className="min-w-0 break-words leading-snug">{selectedUser.displayName}</span>
                 </div>
-                <span className="text-rose-500 font-medium">-{formatNumberWithSeparators(amount)}</span>
+                <span className="shrink-0 whitespace-nowrap text-rose-500 font-medium">-{formatNumberWithSeparators(amount)}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-6 w-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Avatar className="h-6 w-6 shrink-0">
                     <AvatarImage src={currentUser?.photoURL} alt={currentUser?.displayName} />
                     <AvatarFallback>{currentUser?.displayName?.charAt(0)}</AvatarFallback>
                   </Avatar>
-                  <span>{currentUser?.displayName}</span>
+                  <span className="min-w-0 break-words leading-snug">{currentUser?.displayName} (bạn)</span>
                 </div>
-                <span className="text-emerald-500 font-medium">+{formatNumberWithSeparators(amount)}</span>
+                <span className="shrink-0 whitespace-nowrap text-emerald-500 font-medium">+{formatNumberWithSeparators(amount)}</span>
               </div>
 
               {/* Bank Account Information Display */}

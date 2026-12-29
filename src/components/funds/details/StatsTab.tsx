@@ -3,6 +3,7 @@ import { FitText, formatVND } from "@/components/app";
 import { compactVND, DeltaChip, Donut, DonutCentre, Gauge, SpendingTrend } from "@/components/charts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useApp } from "@/context/AppContext";
+import { useShortNames } from "@/hooks/useShortNames";
 import { cn } from "@/lib/utils";
 import type { Transaction } from "@/types";
 import { calculateTransactionAmount } from "@/utils/transactionUtils";
@@ -40,6 +41,7 @@ function Card({ title, aside, children }: { title: string; aside?: React.ReactNo
 /** Insights: month-over-month, spending over time, who pays most, and how settled the fund is. */
 export function StatsTab({ transactions, balances, stats, loaded, members }: Props) {
   const { getUserById } = useApp();
+  const nameOf = useShortNames(spendByPayer(transactions).map((p) => p.userId));
   const mom = useMemo(() => monthOverMonth(transactions), [transactions]);
   const payers = useMemo(() => spendByPayer(transactions), [transactions]);
   const settled = settledRatio(balances, stats.spent);
@@ -130,7 +132,7 @@ export function StatsTab({ transactions, balances, stats, loaded, members }: Pro
                 {u && (
                   <Avatar className="h-6 w-6"><AvatarImage src={u.photoURL} alt="" /><AvatarFallback className="bg-secondary text-[10px]">{u.displayName.charAt(0).toUpperCase()}</AvatarFallback></Avatar>
                 )}
-                <span className="min-w-0 flex-1 truncate">{p ? (u?.displayName ?? "Thành viên") : "Khác"}</span>
+                <span className="min-w-0 flex-1 break-words leading-snug">{p ? nameOf(p.userId, { plain: true }) : "Khác"}</span>
                 <span className="shrink-0 text-muted-foreground num">{Math.round((s.value / stats.spent) * 100)}%</span>
                 <span className="shrink-0 whitespace-nowrap text-right font-medium num">{formatVND(s.value)}</span>
               </li>

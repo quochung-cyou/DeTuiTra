@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
 import { Transaction } from "@/types";
 import { categoryById } from "@/utils/categories";
+import { useShortNames } from "@/hooks/useShortNames";
 import { cn } from "@/lib/utils";
 
 const vnd = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
@@ -22,6 +23,7 @@ interface TransactionRowProps {
 function TransactionRowImpl({ transaction }: TransactionRowProps) {
   const { getUserById, deleteTransaction, currentUser } = useApp();
   const payer = getUserById(transaction.paidBy);
+  const nameOf = useShortNames([transaction.paidBy, ...transaction.splits.map((s) => s.userId)]);
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -62,7 +64,7 @@ function TransactionRowImpl({ transaction }: TransactionRowProps) {
         <div className="min-w-0 flex-1">
           <p className={cn("text-[15px] font-medium leading-snug", open ? "break-words" : "truncate")}>{categoryById(transaction.category)?.emoji && <span aria-hidden className="mr-1.5">{categoryById(transaction.category)?.emoji}</span>}{transaction.description}</p>
           <p className="truncate text-[13px] text-muted-foreground">
-            {payer.id === currentUser?.id ? "Bạn" : payer.displayName} đã trả · {format(transaction.createdAt, "HH:mm")}
+            {nameOf(payer.id)} đã trả · {format(transaction.createdAt, "HH:mm")}
           </p>
         </div>
 
@@ -100,7 +102,7 @@ function TransactionRowImpl({ transaction }: TransactionRowProps) {
                     <AvatarImage src={u.photoURL} alt={u.displayName} />
                     <AvatarFallback className="bg-card text-xs font-semibold">{u.displayName.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <span className="min-w-0 flex-1 truncate text-sm">
+                  <span className="min-w-0 flex-1 break-words text-sm leading-snug">
                     {u.id === currentUser?.id ? "Bạn" : u.displayName}
                     {u.id === payer.id && <span className="ml-1.5 rounded-full bg-card px-2 py-0.5 text-[11px] text-muted-foreground">Người trả</span>}
                   </span>

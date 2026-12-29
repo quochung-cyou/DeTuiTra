@@ -3,6 +3,7 @@ import { format, isWithinInterval, startOfDay, endOfDay } from "date-fns";
 import { vi } from "date-fns/locale";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { useShortNames } from "@/hooks/useShortNames";
 import { Fund } from "@/types";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,6 +18,7 @@ type Sort = "newest" | "oldest" | "amount";
 /** "My money" view: transactions where I'm owed (Tiền nhận) vs where I owe (Tiền trả). */
 export function PersonalTransactionList({ fund, searchQuery = "", dateRange }: Props) {
   const { transactions, getUserById, currentUser } = useApp();
+  const nameOf = useShortNames(fund.members ?? []);
   const [side, setSide] = useState<Side>("owed");
   const [sort, setSort] = useState<Sort>("newest");
 
@@ -55,10 +57,10 @@ export function PersonalTransactionList({ fund, searchQuery = "", dateRange }: P
         // the people on the other side of the money
         others: t.splits
           .filter((s) => (side === "owed" ? s.amount < 0 : s.amount > 0))
-          .map((s) => getUserById(s.userId)?.displayName || "Không rõ")
+          .map((s) => nameOf(s.userId))
           .join(", "),
       }));
-  }, [transactions, fund.id, currentUser, side, sort, searchQuery, dateRange?.from, dateRange?.to, getUserById]);
+  }, [transactions, fund.id, currentUser, side, sort, searchQuery, dateRange?.from, dateRange?.to, getUserById, nameOf]);
 
   const total = useMemo(() => items.reduce((sum, i) => sum + i.mine, 0), [items]);
   const isOwed = side === "owed";

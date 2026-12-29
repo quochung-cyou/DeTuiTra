@@ -2,6 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatVND } from "@/components/app";
 import { PersonalTransactionList } from "@/components/transactions/PersonalTransactionList";
 import { useApp } from "@/context/AppContext";
+import { useShortNames } from "@/hooks/useShortNames";
 import { ArrowRight, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ export function BalancesTab({ fund, balances, query, range }: Props) {
   const rows = [...balances].filter((b) => fund.members?.includes(b.userId)).sort((a, b) => b.amount - a.amount);
 
   const transfers = suggestSettlements(rows);
-  const name = (id: string) => (id === currentUser?.id ? "Bạn" : getUserById(id)?.displayName ?? "Thành viên");
+  const name = useShortNames(rows.map((r) => r.userId));
 
   const remind = async (to: string, amount: number) => {
     const text = reminderMessage(getUserById(to)?.displayName ?? "bạn", fund.name, amount);
@@ -40,10 +41,12 @@ export function BalancesTab({ fund, balances, query, range }: Props) {
         <ul className="space-y-2">
           {transfers.map((t) => (
             <li key={`${t.from}-${t.to}`} className={cn("flex items-center gap-2 rounded-2xl p-3.5", t.from === currentUser?.id ? "bg-tint-pink" : t.to === currentUser?.id ? "bg-tint-green" : "bg-card shadow-soft")}>
-              <span className="min-w-0 truncate text-[15px] font-medium">{name(t.from)}</span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{name(t.to)}</span>
-              <span className="text-[15px] font-semibold num">{formatVND(t.amount)}</span>
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-medium">
+                <span className="min-w-0 break-words">{name(t.from)}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 break-words">{name(t.to)}</span>
+              </span>
+              <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold num">{formatVND(t.amount)}</span>
               {t.to === currentUser?.id && (
                 <button type="button" onClick={() => remind(t.from, t.amount)} aria-label={`Nhắc ${name(t.from)} trả tiền`} className="press ml-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/70 text-foreground">
                   <BellRing className="h-4 w-4" />
@@ -68,7 +71,7 @@ export function BalancesTab({ fund, balances, query, range }: Props) {
                   <AvatarFallback className="bg-tint-blue font-semibold">{u.displayName.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium">{u.displayName}{u.id === currentUser?.id && <span className="text-muted-foreground"> (bạn)</span>}</p>
+                  <p className="break-words text-[15px] font-medium leading-snug">{u.displayName}{u.id === currentUser?.id && <span className="text-muted-foreground"> (bạn)</span>}</p>
                   <p className="text-[13px] text-muted-foreground">{pos ? "Được nhận lại" : neg ? "Cần trả" : "Đã cân bằng"}</p>
                 </div>
                 <p className={cn("text-[15px] font-semibold num", pos && "text-success", neg && "text-destructive", !pos && !neg && "text-muted-foreground")}>

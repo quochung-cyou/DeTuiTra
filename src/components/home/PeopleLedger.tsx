@@ -1,12 +1,14 @@
 import { formatVND } from "@/components/app";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useApp } from "@/context/AppContext";
+import { useShortNames } from "@/hooks/useShortNames";
 import { cn } from "@/lib/utils";
 import type { PersonTotal } from "@/utils/overview";
 
 /** People I have open balances with (all funds combined): the quick-pay row from the references. */
 export function PeopleLedger({ people }: { people: PersonTotal[] }) {
   const { getUserById } = useApp();
+  const nameOf = useShortNames(people.map((p) => p.userId));
   if (people.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Không có khoản nào đang chờ 🎉</p>;
   return (
     <ul className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1 md:grid md:grid-cols-2 md:overflow-visible">
@@ -20,7 +22,7 @@ export function PeopleLedger({ people }: { people: PersonTotal[] }) {
               <AvatarFallback className="bg-white font-semibold">{(u?.displayName ?? "?").charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{u?.displayName ?? "Thành viên"}</p>
+              <p className="line-clamp-2 break-words text-sm font-medium leading-snug" title={u?.displayName}>{nameOf(p.userId, { plain: true })}</p>
               <p className="text-[11px] text-foreground/60">{owesMe ? "nợ bạn" : "bạn nợ"}</p>
               <p className="text-sm font-bold num">{formatVND(Math.abs(p.amount))}</p>
             </div>

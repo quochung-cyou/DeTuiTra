@@ -18,13 +18,22 @@ interface MemberSplitItemProps {
   amount: number;
   isAmountValid: boolean;
   handleUpdateSplit: (userId: string, amount: number) => void;
+  isPayer?: boolean;
+  /** present only when making this person the one who is paid back would change something */
+  onMakeCreditor?: () => void;
+  owesMe?: boolean;
+  onOwesMeChange?: (on: boolean) => void;
 }
 
 export function MemberSplitItem({
   member,
   amount,
   isAmountValid,
-  handleUpdateSplit
+  handleUpdateSplit,
+  isPayer = false,
+  onMakeCreditor,
+  owesMe,
+  onOwesMeChange
 }: MemberSplitItemProps) {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
 
@@ -39,8 +48,16 @@ export function MemberSplitItem({
         <AvatarFallback>{member.displayName.charAt(0)}</AvatarFallback>
       </Avatar>
       
-      <div className="flex-1 text-sm">
-        <div className="font-medium text-base">{member.displayName}</div>
+      <div className="min-w-0 flex-1 text-sm">
+        <div className="break-words text-[15px] font-medium leading-snug">{member.displayName}{isPayer && <span className="font-normal text-muted-foreground"> (bạn)</span>}</div>
+        <div className={cn("text-xs", amount > 0 ? "text-success" : amount < 0 ? "text-destructive" : "text-muted-foreground")}>
+          {amount < 0 ? "Nợ tiền" : amount > 0 ? "Được trả tiền" : "Không nợ, không được trả"}
+        </div>
+        {onMakeCreditor && (
+          <button type="button" onClick={onMakeCreditor} className="press mt-1 rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
+            Là người được trả
+          </button>
+        )}
       </div>
       
       <div className="flex items-center rounded-md border">
@@ -67,8 +84,8 @@ export function MemberSplitItem({
           <div 
             className={cn(
               "w-24 text-center text-sm font-medium h-8 flex items-center justify-center cursor-pointer hover:bg-accent/50 rounded-md",
-              amount > 0 ? "text-emerald-500" : 
-              amount < 0 ? "text-rose-500" : ""
+              amount > 0 ? "text-success" : 
+              amount < 0 ? "text-destructive" : ""
             )}
             onClick={() => {
               if (!isAmountValid) {
@@ -111,6 +128,10 @@ export function MemberSplitItem({
         initialValue={amount.toString()}
         onSave={handleSaveAmount}
         userName={member.displayName}
+        isPayer={isPayer}
+        onMakeCreditor={onMakeCreditor}
+        owesMe={owesMe}
+        onOwesMeChange={onOwesMeChange}
       />
     </div>
   );
