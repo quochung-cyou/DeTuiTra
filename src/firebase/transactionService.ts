@@ -1,8 +1,9 @@
 import { db } from './config';
-import { collection, doc, onSnapshot, writeBatch, addDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, doc, onSnapshot, writeBatch, setDoc, updateDoc, deleteDoc, addDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Transaction } from '@/types';
 import { deltaOf, mergeDelta, parseStats } from '@/utils/fundStats';
 import { fundStatsRef, stageStatsUpdate } from './fundStatsWrite';
+import type { WriteBatch } from 'firebase/firestore';
 
 // We'll dynamically import the messaging service to prevent initialization issues
 
@@ -43,11 +44,27 @@ export const createTransactionOptimistic = (
   const batch = writeBatch(db);
   batch.set(docRef, filteredData);
   stageStatsUpdate(batch, transaction.fundId, deltaOf(newTransaction), newTransaction);
-  const committed = batch.commit().then(() => {
+  const committed = commitOrFallback(batch, () => setDoc(docRef, filteredData)).then(() => {
     void notifyTransactionMembers(newTransaction); // fire-and-forget
   });
   return { transaction: newTransaction, committed };
 };
+
+
+/**
+ * Commit a transaction write together with its fundStats update. If only the aggregate is rejected
+ * (security rules not published yet) redo the transaction write on its own: the aggregate is a cache that
+ * the self-healing loader rebuilds from the transactions, so it must never be able to block a real write.
+ */
+async function commitOrFallback(batch: WriteBatch, withoutStats: () => Promise<void>): Promise<void> {
+  try {
+    await batch.commit();
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'permission-denied') throw error;
+    console.warn('fundStats write rejected, saving the transaction without the aggregate');
+    await withoutStats();
+  }
+}
 
 async function notifyTransactionMembers(t: Transaction): Promise<void> {
   try {
@@ -217,7 +234,7 @@ export const updateTransaction = async (
       const isLast = parseStats((await getDoc(fundStatsRef(old.fundId)).catch(() => null))?.data())?.lastTx?.id === transactionId;
       stageStatsUpdate(batch, old.fundId, mergeDelta(deltaOf(old, -1), deltaOf(next)), isLast ? next : undefined);
     }
-    await batch.commit();
+    await commitOrFallback(batch, () => updateDoc(docRef, { ...transactionData, updatedAt: serverTimestamp() }));
   } catch (error) {
     console.error('Error updating transaction:', error);
     throw error;
@@ -241,7 +258,7 @@ export const deleteTransaction = async (transactionId: string): Promise<void> =>
       // a deleted "latest" is cleared; the next self-healing read restores it from the transactions
       stageStatsUpdate(batch, old.fundId, deltaOf(old, -1), isLast ? 'clear' : undefined);
     }
-    await batch.commit();
+    await commitOrFallback(batch, () => deleteDoc(docRef));
   } catch (error) {
     console.error('Error deleting transaction:', error);
     throw error;

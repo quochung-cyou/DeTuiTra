@@ -53,7 +53,8 @@ export function ManageMembersSheet({ fund, children }: Props) {
     try {
       const existing = await findUserByEmail(value);
       if (!existing) {
-        await inviteEmailToFund(live.id, value);
+        // best effort: if invites are not available yet the share prompt below still works
+        await inviteEmailToFund(live.id, value).catch((e) => console.warn('invite not saved', e));
         setNotFound(value);
         return;
       }

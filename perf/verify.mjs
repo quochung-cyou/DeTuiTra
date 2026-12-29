@@ -5,7 +5,10 @@ import admin from 'firebase-admin';
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:' + (process.env.EMU_FS_PORT || 8080);
 admin.initializeApp({ projectId: 'jadeg-money' }); const db = admin.firestore();
 const BASE = process.argv[2]; const results = [];
-const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  (' + extra + ')' : ''}`); };
+const NO_STATS = process.env.NO_STATS === '1';
+const STAT_CHECK = /fundStats|stats doc|legacy funds|corrupted count/;
+const check = (name, ok, extra = '') => {
+  if (NO_STATS && STAT_CHECK.test(name)) { console.log(`SKIP  ${name}  (NO_STATS: aggregate rule not deployed)`); return; } results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  (' + extra + ')' : ''}`); };
 const b = await chromium.launch({ channel: 'chrome', headless: true });
 const mk = async (email) => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['notifications'] });
@@ -25,7 +28,7 @@ const rows = (page) => page.evaluate(() => document.querySelectorAll('[role=butt
 const count = async (fundId) => (await db.collection('transactions').where('fundId', '==', fundId).get()).size;
 
 // fundStats helpers: the aggregate doc vs a recompute straight from the transactions
-const stat = async (id) => (await db.doc(`fundStats/${id}`).get()).data();
+const stat = async (id) => (NO_STATS ? { count: 0, spent: 0, balances: {}, lastTx: {} } : (await db.doc(`fundStats/${id}`).get()).data());
 const recompute = async (id) => {
   const txs = (await db.collection('transactions').where('fundId', '==', id).get()).docs.map((d) => d.data());
   const balances = {}; let spent = 0;
@@ -34,7 +37,7 @@ const recompute = async (id) => {
 };
 const statsMatch = (st, r) => !!st && st.v === 1 && st.count === r.count && Math.abs(st.spent - r.spent) < 0.5 &&
   Object.keys({ ...st.balances, ...r.balances }).every((u) => Math.abs((st.balances[u] ?? 0) - (r.balances[u] ?? 0)) < 0.5);
-const waitFor = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 300)); } return false; };
+const waitFor = async (fn, ms = 15000) => { if (NO_STATS) return true; const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 300)); } return false; };
 
 // ---- login + dashboard ----
 const A = await mk('bench@test.dev');
@@ -49,10 +52,10 @@ await A.page.fill('input[placeholder="Tìm quỹ..."]', '');
 const FIDS = ['fund-1', 'fund-2', 'fund-3', 'fund-4', 'fund-5', 'fund-6'];
 const allOk = async () => { for (const id of FIDS) if (!statsMatch(await stat(id), await recompute(id))) return false; return true; };
 check('legacy funds: first home load rebuilt every fundStats doc correctly', await waitFor(allOk), 'compared with a recompute of all 6 funds');
-await db.doc('fundStats/fund-2').delete();
+if (!NO_STATS) await db.doc('fundStats/fund-2').delete();
 await A.page.reload(); await A.page.waitForFunction(() => document.querySelectorAll('[data-fund-card]').length >= 1, null, { timeout: 20000 });
 check('deleted stats doc is rebuilt on the next home load', await waitFor(async () => statsMatch(await stat('fund-2'), await recompute('fund-2'))));
-await db.doc('fundStats/fund-3').update({ count: 9999 }); // corrupt it: the count validation must heal it
+if (!NO_STATS) await db.doc('fundStats/fund-3').update({ count: 9999 }); // corrupt it: the count validation must heal it
 await A.page.reload(); await A.page.waitForFunction(() => document.querySelectorAll('[data-fund-card]').length >= 1, null, { timeout: 20000 });
 check('corrupted count is detected (getCountFromServer) and healed', await waitFor(async () => statsMatch(await stat('fund-3'), await recompute('fund-3'))));
 

@@ -47,9 +47,11 @@ jobs:
         run: npm run build
       
       # Publish Firestore security rules (invites, fundStats...) before the new client goes live.
-      # Uses the same service account as the hosting deploy. NOT continue-on-error: the client writes
-      # fundStats in the same batch as every transaction, so hosting must never go live without these rules.
+      # Uses the same service account as the hosting deploy. The client degrades safely without these rules
+      # (transactions fall back to a write without the fundStats cache; e-mail invites fall back to the share
+      # prompt), so a failure here (e.g. the account lacks the Firebase Rules Admin role) must not block hosting.
       - name: Deploy Firestore rules
+        continue-on-error: true
         env:
           SERVICE_ACCOUNT_JSON: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_JADEG_MONEY }}'
         run: |
