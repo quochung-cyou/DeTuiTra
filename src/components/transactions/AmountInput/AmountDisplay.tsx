@@ -42,10 +42,7 @@ export function AmountDisplay({ amount, currency, conversionRate, isLoading }: A
             </div>
           ) : (
             <>
-              <span className="text-xs bg-primary/10 px-2 py-0.5 rounded-md">
-                1 {displayCurrency.code} = {formatNumberWithSeparators(Math.round(conversionRate || 0))} VND
-              </span>
-              <span className="flex-1 text-right">
+              <span>
                 ≈ {isNegative ? '-' : ''}{formatNumberWithSeparators(convertedAmount)} VND
               </span>
             </>

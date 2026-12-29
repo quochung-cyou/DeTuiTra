@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evenSplitAmongParticipants, sharesFromSplits, splitsFromShares } from "./splitExplain";
+import { evenSplitAmongParticipants, resolveCustom, sharesFromSplits, splitsFromEntries } from "./splitExplain";
 
 const ids = ["me", "a", "b", "c", "d", "e"];
 
@@ -17,17 +17,62 @@ describe("split helpers", () => {
     expect(sp.find((s) => s.userId === "me")!.amount).toBe(90000);
   });
 
-  it("custom mode: total is the sum of everyone's share and the payer gets what the others owe", () => {
-    const r = splitsFromShares({ me: 50000, a: 30000, b: 20000 }, ids.slice(0, 3).map((_, i) => ["me", "a", "b"][i]), "me");
-    expect(r.total).toBe(100000);
+  it("custom mode: debts are negative, the payer's own line balances, total = money that moves", () => {
+    const r = splitsFromEntries({ a: -30000, b: -20000 }, ["me", "a", "b"], "me");
     expect(r.splits).toEqual([{ userId: "me", amount: 50000 }, { userId: "a", amount: -30000 }, { userId: "b", amount: -20000 }]);
-    expect(r.splits.reduce((t, x) => t + x.amount, 0)).toBe(0);
-    expect(sharesFromSplits(r.total, r.splits, "me")).toEqual({ me: 50000, a: 30000, b: 20000 });
+    expect(r.total).toBe(50000);
   });
 
-  it("custom mode: blank/negative/NaN shares count as 0, payer-only share keeps the sum at 0", () => {
-    const r = splitsFromShares({ me: 40000, a: NaN, b: -5 }, ["me", "a", "b"], "me");
-    expect(r.total).toBe(40000);
+  it("custom mode: someone can be paid back too; I carry the difference (and can end up owing)", () => {
+    const r = splitsFromEntries({ a: -30000, b: 50000 }, ["me", "a", "b"], "me");
+    expect(r.splits.find((s) => s.userId === "me")!.amount).toBe(-20000);
     expect(r.splits.reduce((t, x) => t + x.amount, 0)).toBe(0);
+    expect(r.total).toBe(50000);
+  });
+
+  it("custom mode: empty/NaN entries give an all-zero split with no -0", () => {
+    const r = splitsFromEntries({ a: NaN }, ["me", "a"], "me");
+    expect(r.total).toBe(0);
+    expect(Object.is(r.splits[0].amount, 0)).toBe(true);
+  });
+
+  it("weighted even split: a couple counts as 2 shares", () => {
+    const sp = evenSplitAmongParticipants(400000, ["me", "a", "b"], ["me", "a", "b"], "me", { a: 2 });
+    expect(sp.find((x) => x.userId === "a")!.amount).toBe(-200000); // 2 of 4 shares
+    expect(sp.find((x) => x.userId === "b")!.amount).toBe(-100000);
+    expect(sp.find((x) => x.userId === "me")!.amount).toBe(300000);
+    expect(sp.reduce((t, x) => t + x.amount, 0)).toBe(0);
+  });
+
+  it("known total: fixed amounts stay, the rest is shared by everyone without an amount (me included)", () => {
+    const r = resolveCustom({ typed: { a: -100000 }, others: ["a", "b", "c", "d"], roles: {}, total: 500000, meIn: true, step: 1 });
+    expect(r.pool).toEqual(["b", "c", "d"]);
+    expect(r.poolShare).toBe(100000); // (500k - 100k) / (3 + me)
+    expect(r.amounts).toEqual({ a: -100000, b: -100000, c: -100000, d: -100000 });
+  });
+
+  it("known total, payer not using a share: the others split everything that is left", () => {
+    const r = resolveCustom({ typed: { a: -100000 }, others: ["a", "b", "c"], roles: {}, total: 500000, meIn: false, step: 1 });
+    expect(r.amounts.b).toBe(-200000);
+    expect(r.amounts.c).toBe(-200000);
+  });
+
+  it("known total smaller than what was typed: nothing is auto-filled and rest is negative", () => {
+    const r = resolveCustom({ typed: { a: -600000 }, others: ["a", "b"], roles: {}, total: 500000, meIn: true, step: 1 });
+    expect(r.rest).toBe(-100000);
+    expect(r.amounts.b).toBe(0);
+  });
+
+  it("foreign currency keeps cents; remaining people marked 'được trả' are never auto-filled", () => {
+    const r = resolveCustom({ typed: {}, others: ["a", "b", "c"], roles: { c: "credit" }, total: 100, meIn: true, step: 0.01 });
+    expect(r.pool).toEqual(["a", "b"]);
+    expect(r.poolShare).toBe(33.33);
+    expect(r.amounts.c).toBe(0);
+  });
+
+  it("without a known total nothing is invented", () => {
+    const r = resolveCustom({ typed: { a: -5 }, others: ["a", "b"], roles: {}, total: null, meIn: true, step: 1 });
+    expect(r.amounts).toEqual({ a: -5, b: 0 });
+    expect(r.pool).toEqual([]);
   });
 });

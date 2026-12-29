@@ -8,6 +8,9 @@ import { useApp } from "@/context/AppContext";
 import { Fund } from "@/types";
 import { useMemo, useState, useEffect, useRef, ChangeEvent } from "react";
 import { Currency } from "./AmountInput/CurrencySelector";
+import { useExchangeRate } from "@/hooks/useExchangeRate";
+
+const SPLIT_MODE_KEY = "detuitra.splitMode";
 import { toast } from "sonner";
 
 // Custom hooks
@@ -66,7 +69,8 @@ export function CreateTransactionSheet({
 }: CreateTransactionSheetProps) {
   const { currentUser, getUserById, createTransaction } = useApp();
   // even: type the total, untick who is not in. custom: type each person's amount, the total is the sum.
-  const startMode: SplitMode = initialData?.splits?.some((x) => x.amount !== 0) ? "custom" : "even";
+  // remembered across sessions: people who always split by hand don't have to switch every time
+  const startMode: SplitMode = initialData?.splits?.some((x) => x.amount !== 0) ? "custom" : (localStorage.getItem(SPLIT_MODE_KEY) as SplitMode) === "custom" ? "custom" : "even";
   const [splitMode, setSplitMode] = useState<SplitMode>(startMode);
 
   // Get user objects for fund members
@@ -166,6 +170,9 @@ export function CreateTransactionSheet({
     handleUpdateSplit,
     validateForm,
   });
+
+  // one live (or hand-typed) exchange rate for the whole form, shared by both split modes
+  const rate = useExchangeRate(formData.currency);
 
   // References to prevent circular updates
   const descriptionInputRef = useRef<HTMLInputElement>(null);
@@ -276,9 +283,8 @@ export function CreateTransactionSheet({
   };
 
   const changeSplitMode = (mode: SplitMode) => {
-    setSplitMode(mode);
-    // custom amounts are always in VND; drop a foreign currency chosen in even mode
-    if (mode === "custom" && formData.currency?.code !== "VND") handleCurrencyChange({ code: "VND", name: "Vietnamese Dong", symbol: "₫", flag: "🇻🇳" }, null);
+    setSplitMode(mode); // the currency, rate, total and shares carry over in both directions
+    localStorage.setItem(SPLIT_MODE_KEY, mode);
   };
 
   const splitSection = (
@@ -292,6 +298,8 @@ export function CreateTransactionSheet({
       convertedAmount={formData.convertedAmount}
       replaceSplits={setSplits}
       setAmount={setAmount}
+      onCurrencyChange={handleCurrencyChange}
+      rate={rate}
     />
   );
 
@@ -328,6 +336,8 @@ export function CreateTransactionSheet({
                   setPresetAmount={setPresetAmount}
                   addZeros={addZeros}
                   onCurrencyChange={onCurrencyChangeHandler}
+                  currency={formData.currency}
+                  rate={rate}
                 />
               </>
             )}

@@ -19,7 +19,10 @@ export function useCurrencyConversion(
   sourceCurrency: Currency,
   targetCurrency: Currency = { code: 'VND', name: 'Vietnamese Dong', symbol: '₫', flag: '🇻🇳' }
 ) {
-  const [conversionRate, setConversionRate] = useState<number | null>(null);
+  // remember which currency the rate belongs to, so a stale rate is never used for another currency
+  const [fetched, setFetched] = useState<{ code: string; rate: number } | null>(null);
+  const conversionRate = fetched && fetched.code === sourceCurrency.code ? fetched.rate : null;
+  const setConversionRate = (rate: number) => setFetched({ code: sourceCurrency.code, rate });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
@@ -28,12 +31,13 @@ export function useCurrencyConversion(
   useEffect(() => {
     // Don't fetch if source and target are the same
     if (sourceCurrency.code === targetCurrency.code) {
-      setConversionRate(1);
+      setFetched({ code: sourceCurrency.code, rate: 1 });
       setIsLoading(false);
       setError(null);
       return;
     }
 
+    let cancelled = false;
     const fetchConversionRate = async () => {
       setIsLoading(true);
       setError(null);
@@ -49,6 +53,7 @@ export function useCurrencyConversion(
 
         const data: ConversionResponse = await response.json();
         
+        if (cancelled) return;
         if (data.status_code === 200 && data.data) {
           setConversionRate(data.data.mid);
           setLastUpdated(data.data.timestamp);
@@ -56,14 +61,16 @@ export function useCurrencyConversion(
           throw new Error('Tỷ giá trả về không hợp lệ');
         }
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : 'Unknown error');
         console.error('Currency conversion error:', err);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
     fetchConversionRate();
+    return () => { cancelled = true; };
   }, [sourceCurrency.code, targetCurrency.code]);
 
   const convertAmount = (amount: number): number => {
