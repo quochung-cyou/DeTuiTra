@@ -1,7 +1,7 @@
 
 import { useApp } from "@/context/AppContext";
 import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { FundDetailsSkeleton } from "@/components/skeletons/FundDetailsSkeleton";
 import { useRef } from "react";
@@ -24,7 +24,8 @@ import { vi } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import type { DateRange as DayPickerDateRange } from "react-day-picker";
 import { cn } from "@/lib/utils";
-import { FundSummaryChart } from "@/components/funds/FundSummaryChart";
+// Heavy, below-the-fold / on-demand: keep recharts and the markdown stack out of the route chunk
+const FundSummaryChart = lazy(() => import("@/components/funds/FundSummaryChart").then(m => ({ default: m.FundSummaryChart })));
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { FundInfoCard } from "@/components/funds/FundInfoCard";
@@ -32,12 +33,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { calculateTotalExpense } from "@/utils/transactionUtils";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { BankAccountButton } from "@/components/profile/BankAccountButton";
-import { FundNotesTab } from "@/components/notes/FundNotesTab";
+const FundNotesTab = lazy(() => import("@/components/notes/FundNotesTab").then(m => ({ default: m.FundNotesTab })));
 
 export default function FundDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { funds, selectedFund, setSelectedFund, calculateBalances, getUserById, currentUser, transactions, loadUsers, users } = useApp();
+  const { funds, selectedFund, setSelectedFund, calculateBalances, getUserById, currentUser, transactions, loadUsers, users, transactionsLoaded } = useApp();
   
   // Use the same DateRange type as the TransactionList component
   const [dateRange, setDateRange] = useState<{
@@ -171,7 +172,7 @@ export default function FundDetails() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="h-8 px-3 border-blue-200 bg-blue-50/50 hover:bg-blue-100 hover:text-blue-700 transition-all"
+                  className="h-8 px-3 border-blue-200 bg-blue-50/50 hover:bg-blue-100 hover:text-blue-700 transition-[color,background-color,border-color,box-shadow,opacity,transform]"
                 >
                   <EditIcon className="h-4 w-4 mr-1.5 text-blue-500" />
                   <span>Chỉnh sửa</span>
@@ -257,7 +258,7 @@ export default function FundDetails() {
                   </div>
                   <h3 className="text-sm text-muted-foreground">Số giao dịch</h3>
                 </div>
-                <div className="text-lg font-bold">{transactionStats.total}</div>
+                <div className="text-lg font-bold">{transactionsLoaded ? transactionStats.total : <span className="text-muted-foreground">…</span>}</div>
               </SpotlightCard>
               
               <SpotlightCard 
@@ -272,7 +273,7 @@ export default function FundDetails() {
                   <h3 className="text-sm text-muted-foreground">Tổng số tiền</h3>
                 </div>
                 <div className="text-lg font-bold text-green-600 dark:text-green-400">
-                  {formatCurrency(calculateTotalExpense(filteredTransactions))}
+                  {transactionsLoaded ? formatCurrency(calculateTotalExpense(filteredTransactions)) : <span className="text-muted-foreground">…</span>}
                 </div>
               </SpotlightCard>
               
@@ -288,7 +289,7 @@ export default function FundDetails() {
                   <h3 className="text-sm text-muted-foreground">Trung bình / giao dịch</h3>
                 </div>
                 <div className="text-lg font-bold text-amber-600 dark:text-amber-400">
-                  {formatCurrency(calculateTotalExpense(filteredTransactions) / transactionStats.total)}
+                  {transactionsLoaded ? formatCurrency(calculateTotalExpense(filteredTransactions) / transactionStats.total) : <span className="text-muted-foreground">…</span>}
                 </div>
               </SpotlightCard>
               
@@ -302,7 +303,9 @@ export default function FundDetails() {
                   <CardTitle className="text-base sm:text-lg">Thống kê chi tiêu</CardTitle>
                 </CardHeader>
                 <CardContent className="p-2 sm:p-6">
-                  <FundSummaryChart fund={selectedFund} />
+                  <Suspense fallback={<div className="h-[300px]" />}>
+                    <FundSummaryChart fund={selectedFund} />
+                  </Suspense>
                 </CardContent>
               </Card>
               
@@ -515,7 +518,9 @@ export default function FundDetails() {
           
           {/* Notes Tab */}
           <TabsContent value="notes" className="animate-fade-in mt-6">
-            <FundNotesTab fund={selectedFund} />
+            <Suspense fallback={<div className="h-40" />}>
+              <FundNotesTab fund={selectedFund} />
+            </Suspense>
           </TabsContent>
         </Tabs>
       </div>

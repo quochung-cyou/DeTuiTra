@@ -68,13 +68,9 @@ export function MobileNav() {
   }, []);
 
   return (
-    <motion.div
-      initial={{ y: 100 }}
-      animate={{ y: 0 }}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50"
-    >
+    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50">
       <div className="flex justify-center mb-6">
-        <div className="flex items-center gap-3 bg-background/80 border border-border backdrop-blur-lg py-1 px-1 rounded-full shadow-lg">
+        <div className="flex items-center gap-3 bg-background/95 border border-border py-1 px-1 rounded-full shadow-lg">
           {navItems.map((item) => {
             const isActive = activeTab === item.name;
             
@@ -131,6 +127,6 @@ export function MobileNav() {
           })}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

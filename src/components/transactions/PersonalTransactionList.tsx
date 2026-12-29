@@ -284,7 +284,7 @@ export function PersonalTransactionList({ fund, searchQuery = "", dateRange }: P
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.3 }}
                         >
-                          <div className="sticky top-0 bg-card/90 backdrop-blur-sm z-10 py-2 font-medium text-sm text-muted-foreground border-b border-border/50">
+                          <div className="sticky top-0 bg-card/95 z-10 py-2 font-medium text-sm text-muted-foreground border-b border-border/50">
                             {format(new Date(group.transactions[0].createdAt), "EEEE, dd/MM/yyyy", { locale: vi })}
                           </div>
                           <div className="space-y-2">

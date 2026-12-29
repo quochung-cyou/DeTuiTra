@@ -75,7 +75,7 @@ export function NoteCard({ note, onView, onEdit, onDelete }: NoteCardProps) {
       layout
     >
       <Card
-        className="cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-primary/30 group h-full flex flex-col"
+        className="cursor-pointer hover:shadow-lg transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 hover:border-primary/30 group h-full flex flex-col"
         onClick={() => onView(note)}
       >
         <CardHeader className="pb-2">

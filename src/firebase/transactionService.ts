@@ -1,5 +1,5 @@
 import { db } from './config';
-import { collection, doc, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Transaction } from '@/types';
 
 // We'll dynamically import the messaging service to prevent initialization issues
@@ -9,91 +9,99 @@ const TRANSACTIONS_COLLECTION = 'transactions';
 const transactionsRef = collection(db, TRANSACTIONS_COLLECTION);
 
 /**
- * Create a new transaction
+ * Create a transaction optimistically.
+ * The id is generated client-side so the caller can show the row immediately; `committed`
+ * resolves when the server has acknowledged the write. Notification fan-out (fund read, creator
+ * lookup, notification write...) runs in the background and never blocks the UI.
+ */
+export const createTransactionOptimistic = (
+  transaction: Omit<Transaction, 'id' | 'createdAt'>
+): { transaction: Transaction; committed: Promise<void> } => {
+  const now = Date.now();
+  const description = transaction.description || 'Giao dịch';
+  const amount = typeof transaction.amount === 'number' ? transaction.amount : 0;
+  const splits = Array.isArray(transaction.splits) ? transaction.splits : [];
+
+  const docRef = doc(transactionsRef); // client-generated id, no round trip
+  const filteredData = Object.fromEntries(
+    Object.entries({
+      ...transaction,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      date: now,
+      splits,
+      amount,
+      description,
+    }).filter(([_, v]) => v !== undefined)
+  );
+
+  const newTransaction = { ...transaction, id: docRef.id, createdAt: now, updatedAt: now, date: now, splits, amount, description } as Transaction;
+
+  const committed = setDoc(docRef, filteredData).then(() => {
+    void notifyTransactionMembers(newTransaction); // fire-and-forget
+  });
+  return { transaction: newTransaction, committed };
+};
+
+async function notifyTransactionMembers(t: Transaction): Promise<void> {
+  try {
+    const fundDoc = await getDoc(doc(db, 'funds', t.fundId));
+    const members: string[] = fundDoc.exists() ? fundDoc.data().members || [] : [];
+    if (members.length === 0) return;
+    const messagingService = await import('./messagingService');
+    await messagingService.sendTransactionNotification(t.paidBy, t.fundId, t.id, t.description, t.amount, members);
+  } catch (error) {
+    // Never fail the transaction because notifications failed
+    console.error('Error sending transaction notifications:', error);
+  }
+}
+
+/**
+ * Create a new transaction (awaits the server acknowledgement)
  * @param transaction Transaction data without id and createdAt
  * @returns The created transaction with ID
  */
 export const createTransaction = async (
   transaction: Omit<Transaction, 'id' | 'createdAt'>
 ): Promise<Transaction> => {
-  try {
-    // Create a timestamp for now
-    const now = Date.now();
-    
-    // Ensure splits is an array
-    const validSplits = Array.isArray(transaction.splits) ? transaction.splits : [];
-    
-    // Add timestamp
-    const transactionData = {
-      ...transaction,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      // Ensure we have a date field for consistent querying
-      date: now,
-      // Ensure splits is valid
-      splits: validSplits,
-      // Ensure amount is a number
-      amount: typeof transaction.amount === 'number' ? transaction.amount : 0,
-      // Ensure description is a string
-      description: transaction.description || 'Giao dịch',
-    };
-    
-    //Remove undefined field
-    const filteredData = Object.fromEntries(
-      Object.entries(transactionData).filter(([_, v]) => v !== undefined)
-    );
-    // Add to Firestore
-    const docRef = await addDoc(transactionsRef, filteredData);
-    
-    // Create the transaction object with ID
-    const newTransaction = {
-      ...transactionData,
-      id: docRef.id,
-      createdAt: now,
-      date: now,
-      // Convert server timestamp back to number for client use
-      updatedAt: now,
-    } as Transaction;
-    
-    // Send push notifications to fund members
-    try {
-      // Get the fund document to get member IDs
-      const fundRef = doc(db, 'funds', transaction.fundId);
-      const fundDoc = await getDoc(fundRef);
-      
-      if (fundDoc.exists()) {
-        const fundData = fundDoc.data();
-        const members = fundData.members || [];
-        
-        // If there are members, send notifications
-        if (members.length > 0) {
-          // Dynamically import the messaging service to prevent initialization issues
-          try {
-            const messagingService = await import('./messagingService');
-            await messagingService.sendTransactionNotification(
-              transaction.paidBy,
-              transaction.fundId,
-              docRef.id,
-              transactionData.description,
-              transactionData.amount,
-              members
-            );
-          } catch (importError) {
-            console.error('Error importing messaging service:', importError);
-          }
-        }
-      }
-    } catch (notificationError) {
-      // Don't fail the transaction creation if notification fails
-      console.error('Error sending transaction notifications:', notificationError);
-    }
-    
-    return newTransaction;
-  } catch (error) {
-    console.error('Error creating transaction:', error);
-    throw error;
-  }
+  const { transaction: created, committed } = createTransactionOptimistic(transaction);
+  await committed;
+  return created;
 };
+
+const mapTransactionDoc = (d: { id: string; data: (o?: any) => any }): Transaction => {
+  const data = d.data({ serverTimestamps: 'estimate' });
+  let createdAt = Date.now();
+  if (data.createdAt instanceof Timestamp) createdAt = data.createdAt.toMillis();
+  else if (typeof data.createdAt === 'number') createdAt = data.createdAt;
+  let date = createdAt;
+  if (data.date instanceof Timestamp) date = data.date.toMillis();
+  else if (typeof data.date === 'number') date = data.date;
+  return {
+    ...data,
+    id: d.id,
+    createdAt,
+    date,
+    splits: Array.isArray(data.splits) ? data.splits : [],
+    amount: typeof data.amount === 'number' ? data.amount : 0,
+    description: data.description || 'Giao dịch',
+  } as Transaction;
+};
+
+/**
+ * Realtime subscription to a fund's transactions: one initial load (cache first when available),
+ * then only deltas. Replaces re-downloading every transaction on a 30s timer.
+ */
+export const subscribeFundTransactions = (
+  fundId: string,
+  onData: (transactions: Transaction[]) => void,
+  onError?: (error: Error) => void
+): (() => void) =>
+  onSnapshot(
+    query(transactionsRef, where('fundId', '==', fundId)),
+    (snapshot) => onData(snapshot.docs.map(mapTransactionDoc)),
+    (error) => onError?.(error)
+  );
 
 /**
  * Get all transactions for a fund

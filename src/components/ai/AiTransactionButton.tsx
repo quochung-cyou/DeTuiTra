@@ -222,7 +222,7 @@ export function AiTransactionButton({
 
   // Button variants
   const buttonClasses = variant === "magical"
-    ? "bg-gradient-to-r from-violet-500 to-indigo-500 hover:from-violet-600 hover:to-indigo-600 text-white shadow-md hover:shadow-lg transition-all duration-300 border-0"
+    ? "bg-gradient-to-r from-violet-500 to-indigo-500 hover:from-violet-600 hover:to-indigo-600 text-white shadow-md hover:shadow-lg transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300 border-0"
     : "";
     
   // Clean up state when component unmounts
@@ -278,7 +278,7 @@ export function AiTransactionButton({
         className={cn(
           "flex items-center gap-1", 
           variant === "magical" 
-            ? "bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-all duration-300 border-0"
+            ? "bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300 border-0"
             : "bg-violet-600 hover:bg-violet-700 text-white",
           className
         )}

@@ -60,7 +60,7 @@ export function BalanceCard({ user, amount, isCurrentUser, index = 0 }: BalanceC
       }}
     >
       <Card className={cn(
-        "overflow-hidden transition-all duration-300 hover:shadow-md group",
+        "overflow-hidden transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300 hover:shadow-md group",
         isCurrentUser ? colorClasses.current : colorClasses[colorScheme]
       )}>
         <CardHeader className="pb-2">

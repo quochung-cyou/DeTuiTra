@@ -55,22 +55,35 @@ export const requestPushPermission = async (): Promise<boolean> => {
 /**
  * Register the service worker
  */
-export const registerServiceWorker = async () => {
-  if ('serviceWorker' in navigator) {
-    try {
-      const registration = await navigator.serviceWorker.register('/sw.js', {
-        scope: '/'
-      });
-      
-      console.log('Service Worker registered with scope:', registration.scope);
-      return registration;
-    } catch (error) {
-      console.error('Service Worker registration failed:', error);
-      return null;
-    }
-  }
-  
-  return null;
+let swRegistration: Promise<ServiceWorkerRegistration | null> | null = null;
+
+/**
+ * Register the service worker once, after the page has loaded and gone idle.
+ * Registering immediately made the SW precache (~2 MB) compete with the first screen for bandwidth/CPU.
+ * Safe to call from several places: they all share one registration.
+ */
+export const registerServiceWorker = (): Promise<ServiceWorkerRegistration | null> => {
+  if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+  if (swRegistration) return swRegistration;
+  swRegistration = new Promise((resolve) => {
+    const register = () => {
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/' })
+        .then((registration) => resolve(registration))
+        .catch((error) => {
+          console.error('Service Worker registration failed:', error);
+          resolve(null);
+        });
+    };
+    const whenIdle = () => {
+      const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => void);
+      if (ric) ric(register, { timeout: 5000 });
+      else setTimeout(register, 2000);
+    };
+    if (document.readyState === 'complete') setTimeout(whenIdle, 1500);
+    else window.addEventListener('load', () => setTimeout(whenIdle, 1500), { once: true });
+  });
+  return swRegistration;
 };
 
 /**

@@ -139,7 +139,7 @@ export function AppSidebar() {
                         <SidebarMenuButton
                           className={cn(
                             selectedFund?.id === fund.id ? "bg-blue-50 text-blue-600" : "",
-                            "transition-all duration-200 hover:bg-blue-50/50"
+                            "transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 hover:bg-blue-50/50"
                           )}
                           onClick={() => setSelectedFund(fund)}
                           isActive={location.pathname === `/funds/${fund.id}`}

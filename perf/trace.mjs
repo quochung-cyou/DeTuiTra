@@ -1,0 +1,20 @@
+// Prints the request waterfall (relative to the submit tap) for login -> dashboard.
+import { chromium } from 'playwright-core';
+const BASE = process.argv[2];
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['notifications'] });
+await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname), (r) => r.abort());
+const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: 12 * 1024 * 1024 / 8, uploadThroughput: 6 * 1024 * 1024 / 8 });
+await page.goto(BASE + '/login'); await page.waitForTimeout(2500);
+await page.fill('input[type=email]', 'bench@test.dev'); await page.fill('input[type=password]', 'benchpass123');
+const ev = []; let T0 = 0;
+page.on('request', (r) => { const u = new URL(r.url()); ev.push({ s: Date.now() - T0, kind: 'req', what: (u.port === '8181' ? 'FS ' : u.port === '9199' ? 'AUTH ' : u.pathname.startsWith('/assets') ? 'JS ' : 'DOC ') + r.method() + ' ' + u.pathname.replace(/^\/assets\//, '').slice(0, 70) + (u.search ? u.search.slice(0, 40) : '') }); });
+page.on('requestfinished', (r) => { const u = new URL(r.url()); ev.push({ s: Date.now() - T0, kind: 'done', what: u.pathname.slice(-40) }); });
+T0 = Date.now(); await page.tap('button[type=submit]');
+await page.waitForFunction(() => [...document.querySelectorAll('button')].filter((x) => x.textContent.includes('Xem chi tiết')).length === 6);
+const ready = Date.now() - T0; await page.waitForTimeout(800);
+console.log('dashboard ready at', ready, 'ms');
+for (const e of ev.filter((e) => e.kind === 'req' && !/^DOC/.test(e.what))) console.log(String(e.s).padStart(5), e.what);
+await page.goto('about:blank'); await new Promise((r) => setTimeout(r, 300)); await b.close();

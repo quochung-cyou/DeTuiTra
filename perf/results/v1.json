@@ -1,0 +1,2213 @@
+{
+ "label": "v1",
+ "when": "2026-12-29T10:24:07.432Z",
+ "config": {
+  "RUNS": 3,
+  "IDLE_S": 30,
+  "CPU": 4,
+  "ONE_WAY": 30,
+  "rttMs": 100
+ },
+ "summary": {
+  "loginPage": {
+   "fcp": {
+    "median": 568,
+    "p95": 624,
+    "n": 3
+   },
+   "lcp": {
+    "median": 0,
+    "p95": 852,
+    "n": 3
+   }
+  },
+  "loginToDashboard": {
+   "now": {
+    "median": 3296.5,
+    "p95": 3369.7,
+    "n": 3
+   },
+   "tbt": {
+    "median": 312,
+    "p95": 314,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 3,
+    "p95": 4,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 168,
+    "p95": 191,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 40,
+    "p95": 40,
+    "n": 3
+   },
+   "commits": {
+    "median": 23,
+    "p95": 23,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 2,
+    "p95": 2,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 389,
+    "p95": 389,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 1563.58,
+    "p95": 1610.35,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 473.41,
+    "p95": 474.54,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 137.89,
+    "p95": 163.51,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 89.86,
+    "p95": 96.53,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 14,
+    "p95": 14,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 12.52,
+    "p95": 12.54,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 11,
+    "p95": 11,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 657.68,
+    "p95": 659.13,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 18.5,
+    "p95": 19.03,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 11,
+    "p95": 11,
+    "n": 3
+   },
+   "authKB": {
+    "median": 4.09,
+    "p95": 4.09,
+    "n": 3
+   },
+   "readyMs": {
+    "median": 2017.4,
+    "p95": 2098,
+    "n": 3
+   },
+   "settledMs": {
+    "median": 2280.7,
+    "p95": 2368.3,
+    "n": 3
+   }
+  },
+  "openFund": {
+   "now": {
+    "median": 6763.1,
+    "p95": 6887.5,
+    "n": 3
+   },
+   "tbt": {
+    "median": 428,
+    "p95": 456,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 4,
+    "p95": 5,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 171,
+    "p95": 187,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 96,
+    "p95": 112,
+    "n": 3
+   },
+   "commits": {
+    "median": 9,
+    "p95": 9,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 1,
+    "p95": 1,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 375,
+    "p95": 375,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 910.03,
+    "p95": 954.49,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 452.45,
+    "p95": 474.48,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 104.91,
+    "p95": 113.19,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 56.96,
+    "p95": 58.54,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 24,
+    "p95": 24,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 24.23,
+    "p95": 24.43,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "readyMs": {
+    "median": 713.8,
+    "p95": 740.1,
+    "n": 3
+   },
+   "settledMs": {
+    "median": 715.8,
+    "p95": 742.1,
+    "n": 3
+   }
+  },
+  "idleFundPage": {
+   "now": {
+    "median": 16316.2,
+    "p95": 16416.7,
+    "n": 3
+   },
+   "tbt": {
+    "median": 0,
+    "p95": 81,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 0,
+    "p95": 1,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 0,
+    "p95": 131,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "commits": {
+    "median": 93,
+    "p95": 93,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 415,
+    "p95": 415,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 1118.65,
+    "p95": 1120.46,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 241.5,
+    "p95": 260.32,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 22.2,
+    "p95": 22.65,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 197.99,
+    "p95": 201.66,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 90,
+    "p95": 90,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 20.38,
+    "p95": 20.72,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 1,
+    "p95": 1,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0.43,
+    "p95": 2.07,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0.95,
+    "p95": 4.24,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 1,
+    "p95": 4,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "seconds": {
+    "median": 8,
+    "p95": 8,
+    "n": 3
+   }
+  },
+  "openTxTab": {
+   "now": {
+    "median": 17241.4,
+    "p95": 17329,
+    "n": 3
+   },
+   "tbt": {
+    "median": 449,
+    "p95": 464,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 2,
+    "p95": 2,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 481,
+    "p95": 493,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 576,
+    "p95": 576,
+    "n": 3
+   },
+   "commits": {
+    "median": 9,
+    "p95": 9,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 3479,
+    "p95": 3479,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 719.56,
+    "p95": 727.99,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 508.52,
+    "p95": 525.12,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 46.14,
+    "p95": 79.38,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 43.79,
+    "p95": 44.89,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 7,
+    "p95": 7,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 21.88,
+    "p95": 22.23,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "readyMs": {
+    "median": 626.5,
+    "p95": 645.9,
+    "n": 3
+   },
+   "settledMs": {
+    "median": 844.9,
+    "p95": 864.1,
+    "n": 3
+   },
+   "rows": {
+    "median": 40,
+    "p95": 40,
+    "n": 3
+   }
+  },
+  "scroll": {
+   "now": {
+    "median": 20441.4,
+    "p95": 20530.1,
+    "n": 3
+   },
+   "tbt": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 40,
+    "p95": 40,
+    "n": 3
+   },
+   "commits": {
+    "median": 13,
+    "p95": 13,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 3481,
+    "p95": 3481,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 386.87,
+    "p95": 395.09,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 49.73,
+    "p95": 54.82,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 3.66,
+    "p95": 4.94,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 36.7,
+    "p95": 37.99,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 5,
+    "p95": 5,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 22.26,
+    "p95": 22.61,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0,
+    "p95": 0.02,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "frames": {
+    "median": 131,
+    "p95": 131,
+    "n": 3
+   },
+   "frameMedianMs": {
+    "median": 16.7,
+    "p95": 16.7,
+    "n": 3
+   },
+   "frameP95Ms": {
+    "median": 16.8,
+    "p95": 16.8,
+    "n": 3
+   },
+   "jankFrames": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "jankPct": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "worstFrameMs": {
+    "median": 16.8,
+    "p95": 16.8,
+    "n": 3
+   }
+  },
+  "openSheet": {
+   "now": {
+    "median": 21892.6,
+    "p95": 21951.1,
+    "n": 3
+   },
+   "tbt": {
+    "median": 161,
+    "p95": 164,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 1,
+    "p95": 1,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 211,
+    "p95": 214,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 248,
+    "p95": 256,
+    "n": 3
+   },
+   "commits": {
+    "median": 17,
+    "p95": 17,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 3686,
+    "p95": 3686,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 508.94,
+    "p95": 525.04,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 152.79,
+    "p95": 153.97,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 57.66,
+    "p95": 58.71,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 124.5,
+    "p95": 125.31,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 5,
+    "p95": 5,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 22.29,
+    "p95": 22.3,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "readyMs": {
+    "median": 292.6,
+    "p95": 293.6,
+    "n": 3
+   },
+   "settledMs": {
+    "median": 732.1,
+    "p95": 734.8,
+    "n": 3
+   }
+  },
+  "createTx": {
+   "now": {
+    "median": 23491.7,
+    "p95": 23547.1,
+    "n": 3
+   },
+   "tbt": {
+    "median": 390,
+    "p95": 480,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 2,
+    "p95": 2,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 266,
+    "p95": 292,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 312,
+    "p95": 344,
+    "n": 3
+   },
+   "commits": {
+    "median": 13,
+    "p95": 16,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 3484,
+    "p95": 3484,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 704.14,
+    "p95": 802.42,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 554.35,
+    "p95": 664.18,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 3.22,
+    "p95": 3.62,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 41.8,
+    "p95": 63.52,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 3,
+    "p95": 3,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 30.26,
+    "p95": 30.39,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 0,
+    "p95": 1,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0,
+    "p95": 2.96,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 0,
+    "p95": 1,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "rowVisibleMs": {
+    "median": 333.5,
+    "p95": 385.7,
+    "n": 3
+   },
+   "sheetClosedMs": {
+    "median": 674.9,
+    "p95": 762.5,
+    "n": 3
+   }
+  },
+  "backToDashboard": {
+   "now": {
+    "median": 25320.8,
+    "p95": 25383.6,
+    "n": 3
+   },
+   "tbt": {
+    "median": 117,
+    "p95": 140,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 2,
+    "p95": 2,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 138,
+    "p95": 156,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "commits": {
+    "median": 6,
+    "p95": 6,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 404,
+    "p95": 404,
+    "n": 3
+   },
+   "js": {
+    "median": 247936,
+    "p95": 247936,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 318.25,
+    "p95": 331.05,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 77.5,
+    "p95": 87.68,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 6.55,
+    "p95": 8.04,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 23.78,
+    "p95": 24.5,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 4,
+    "p95": 4,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 37.86,
+    "p95": 38.53,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "readyMs": {
+    "median": 94.1,
+    "p95": 96.5,
+    "n": 3
+   },
+   "settledMs": {
+    "median": 314.8,
+    "p95": 327.8,
+    "n": 3
+   }
+  },
+  "warmRelaunch": {
+   "now": {
+    "median": 1699.3,
+    "p95": 1733,
+    "n": 3
+   },
+   "tbt": {
+    "median": 432,
+    "p95": 433,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 4,
+    "p95": 5,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 217,
+    "p95": 220,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "commits": {
+    "median": 16,
+    "p95": 16,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 1,
+    "p95": 1,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 388,
+    "p95": 388,
+    "n": 3
+   },
+   "js": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 1454.9,
+    "p95": 1488.37,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 601.53,
+    "p95": 642.56,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 185.93,
+    "p95": 191.53,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 74.9,
+    "p95": 84.74,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 8,
+    "p95": 8,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 9.33,
+    "p95": 9.42,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 3,
+    "p95": 5,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 6.85,
+    "p95": 7.7,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 8.02,
+    "p95": 9.59,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 3,
+    "p95": 5,
+    "n": 3
+   },
+   "authKB": {
+    "median": 2.12,
+    "p95": 2.12,
+    "n": 3
+   },
+   "readyMs": {
+    "median": 1438.1,
+    "p95": 1475.8,
+    "n": 3
+   },
+   "settledMs": {
+    "median": 1693,
+    "p95": 1724.8,
+    "n": 3
+   },
+   "fcp": {
+    "median": 416,
+    "p95": 424,
+    "n": 3
+   },
+   "lcp": {
+    "median": 1492,
+    "p95": 1532,
+    "n": 3
+   }
+  },
+  "idle": {
+   "now": {
+    "median": 33234.9,
+    "p95": 33254.4,
+    "n": 3
+   },
+   "tbt": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "commits": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 388,
+    "p95": 388,
+    "n": 3
+   },
+   "js": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 236.14,
+    "p95": 258.5,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 23.04,
+    "p95": 23.73,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 25.25,
+    "p95": 27.18,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 6.76,
+    "p95": 6.76,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0.07,
+    "p95": 2.5,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 0,
+    "p95": 5.8,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 0,
+    "p95": 5,
+    "n": 3
+   },
+   "authKB": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "seconds": {
+    "median": 30,
+    "p95": 30,
+    "n": 3
+   }
+  },
+  "authedColdStart": {
+   "now": {
+    "median": 2339.7,
+    "p95": 2626.2,
+    "n": 3
+   },
+   "tbt": {
+    "median": 369,
+    "p95": 376,
+    "n": 3
+   },
+   "longTasks": {
+    "median": 4,
+    "p95": 4,
+    "n": 3
+   },
+   "maxLongTask": {
+    "median": 178,
+    "p95": 188,
+    "n": 3
+   },
+   "maxInteraction": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "commits": {
+    "median": 16,
+    "p95": 16,
+    "n": 3
+   },
+   "skeletonEpisodes": {
+    "median": 1,
+    "p95": 1,
+    "n": 3
+   },
+   "cls": {
+    "median": 0,
+    "p95": 0,
+    "n": 3
+   },
+   "nodes": {
+    "median": 388,
+    "p95": 388,
+    "n": 3
+   },
+   "js": {
+    "median": 241957,
+    "p95": 241957,
+    "n": 3
+   },
+   "cpuBusyMs": {
+    "median": 1755.1,
+    "p95": 1995.66,
+    "n": 3
+   },
+   "scriptMs": {
+    "median": 858.07,
+    "p95": 961.79,
+    "n": 3
+   },
+   "layoutMs": {
+    "median": 158.94,
+    "p95": 174.91,
+    "n": 3
+   },
+   "styleMs": {
+    "median": 73.68,
+    "p95": 87.64,
+    "n": 3
+   },
+   "layoutCount": {
+    "median": 8,
+    "p95": 8,
+    "n": 3
+   },
+   "heapMB": {
+    "median": 14.36,
+    "p95": 16.06,
+    "n": 3
+   },
+   "fsRequests": {
+    "median": 1,
+    "p95": 2,
+    "n": 3
+   },
+   "fsKBdown": {
+    "median": 0.39,
+    "p95": 0.39,
+    "n": 3
+   },
+   "fsKBup": {
+    "median": 8.31,
+    "p95": 9.88,
+    "n": 3
+   },
+   "fsConns": {
+    "median": 1,
+    "p95": 2,
+    "n": 3
+   },
+   "authKB": {
+    "median": 2.12,
+    "p95": 2.12,
+    "n": 3
+   },
+   "readyMs": {
+    "median": 2073.2,
+    "p95": 2381,
+    "n": 3
+   },
+   "settledMs": {
+    "median": 2333.9,
+    "p95": 2617.3,
+    "n": 3
+   },
+   "fcp": {
+    "median": 620,
+    "p95": 636,
+    "n": 3
+   },
+   "lcp": {
+    "median": 2120,
+    "p95": 2420,
+    "n": 3
+   }
+  }
+ },
+ "runs": [
+  {
+   "loginPage": {
+    "fcp": 0,
+    "lcp": 0
+   },
+   "loginToDashboard": {
+    "now": 3281.5,
+    "tbt": 267,
+    "longTasks": 3,
+    "maxLongTask": 164,
+    "maxInteraction": 40,
+    "commits": 23,
+    "skeletonEpisodes": 2,
+    "cls": 0,
+    "nodes": 389,
+    "js": 247936,
+    "cpuBusyMs": 1482.452,
+    "scriptMs": 450.07599999999996,
+    "layoutMs": 126.617,
+    "styleMs": 72.082,
+    "layoutCount": 14,
+    "heapMB": 12.536758422851562,
+    "fsRequests": 11,
+    "fsKBdown": 657.68359375,
+    "fsKBup": 18.5,
+    "fsConns": 11,
+    "authKB": 4.0927734375,
+    "readyMs": 1971.1999999284744,
+    "settledMs": 2234.0999999046326
+   },
+   "openFund": {
+    "now": 6728.299999952316,
+    "tbt": 416,
+    "longTasks": 5,
+    "maxLongTask": 169,
+    "maxInteraction": 112,
+    "commits": 9,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 375,
+    "js": 247936,
+    "cpuBusyMs": 890.7429999999996,
+    "scriptMs": 452.44600000000014,
+    "layoutMs": 98.78499999999998,
+    "styleMs": 54.109,
+    "layoutCount": 24,
+    "heapMB": 24.434982299804688,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 688.1000000238419,
+    "settledMs": 689.6999999284744
+   },
+   "idleFundPage": {
+    "now": 16294.600000023842,
+    "tbt": 81,
+    "longTasks": 1,
+    "maxLongTask": 131,
+    "maxInteraction": 0,
+    "commits": 93,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 415,
+    "js": 247936,
+    "cpuBusyMs": 1118.652,
+    "scriptMs": 241.498,
+    "layoutMs": 22.201999999999998,
+    "styleMs": 201.657,
+    "layoutCount": 90,
+    "heapMB": 20.37884521484375,
+    "fsRequests": 1,
+    "fsKBdown": 2.0703125,
+    "fsKBup": 4.23828125,
+    "fsConns": 4,
+    "authKB": 0,
+    "seconds": 8
+   },
+   "openTxTab": {
+    "now": 17241.399999976158,
+    "tbt": 449,
+    "longTasks": 2,
+    "maxLongTask": 481,
+    "maxInteraction": 576,
+    "commits": 9,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3479,
+    "js": 247936,
+    "cpuBusyMs": 719.5619999999998,
+    "scriptMs": 525.1239999999999,
+    "layoutMs": 46.14499999999999,
+    "styleMs": 43.030999999999985,
+    "layoutCount": 7,
+    "heapMB": 21.880386352539062,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 626.5,
+    "settledMs": 864.1000000238419,
+    "rows": 40
+   },
+   "scroll": {
+    "now": 20441.399999976158,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 40,
+    "commits": 13,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3481,
+    "js": 247936,
+    "cpuBusyMs": 395.092,
+    "scriptMs": 49.725999999999715,
+    "layoutMs": 4.9399999999999995,
+    "styleMs": 37.992000000000026,
+    "layoutCount": 5,
+    "heapMB": 22.256656646728516,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "frames": 131,
+    "frameMedianMs": 16.69999999999709,
+    "frameP95Ms": 16.799999999999272,
+    "jankFrames": 0,
+    "jankPct": 0,
+    "worstFrameMs": 16.799999999999272
+   },
+   "openSheet": {
+    "now": 21892.600000023842,
+    "tbt": 164,
+    "longTasks": 1,
+    "maxLongTask": 214,
+    "maxInteraction": 256,
+    "commits": 17,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3686,
+    "js": 247936,
+    "cpuBusyMs": 508.9419999999993,
+    "scriptMs": 152.7919999999998,
+    "layoutMs": 57.65600000000004,
+    "styleMs": 125.31299999999995,
+    "layoutCount": 5,
+    "heapMB": 21.779911041259766,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 292.59999990463257,
+    "settledMs": 734.7999999523163
+   },
+   "createTx": {
+    "now": 23547.100000023842,
+    "tbt": 480,
+    "longTasks": 2,
+    "maxLongTask": 292,
+    "maxInteraction": 344,
+    "commits": 13,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3484,
+    "js": 247936,
+    "cpuBusyMs": 802.422,
+    "scriptMs": 664.1829999999995,
+    "layoutMs": 3.2159999999999966,
+    "styleMs": 41.80000000000006,
+    "layoutCount": 3,
+    "heapMB": 25.139339447021484,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "rowVisibleMs": 385.7000000476837,
+    "sheetClosedMs": 762.5
+   },
+   "backToDashboard": {
+    "now": 25383.600000023842,
+    "tbt": 117,
+    "longTasks": 2,
+    "maxLongTask": 135,
+    "maxInteraction": 0,
+    "commits": 6,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 404,
+    "js": 247936,
+    "cpuBusyMs": 318.24600000000027,
+    "scriptMs": 87.67699999999934,
+    "layoutMs": 6.5509999999999735,
+    "styleMs": 24.500999999999994,
+    "layoutCount": 4,
+    "heapMB": 38.52543258666992,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 94.10000002384186,
+    "settledMs": 314.7999999523163
+   },
+   "warmRelaunch": {
+    "now": 1646.3999999761581,
+    "tbt": 403,
+    "longTasks": 4,
+    "maxLongTask": 213,
+    "maxInteraction": 0,
+    "commits": 16,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 388,
+    "js": 0,
+    "cpuBusyMs": 1396.894,
+    "scriptMs": 586.895,
+    "layoutMs": 183.899,
+    "styleMs": 72.268,
+    "layoutCount": 8,
+    "heapMB": 9.313159942626953,
+    "fsRequests": 3,
+    "fsKBdown": 6.849609375,
+    "fsKBup": 7.2568359375,
+    "fsConns": 3,
+    "authKB": 2.1162109375,
+    "readyMs": 1391.1999999284744,
+    "settledMs": 1640.1999999284744,
+    "fcp": 416,
+    "lcp": 1452
+   },
+   "idle": {
+    "now": 33177.199999928474,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 0,
+    "commits": 0,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 388,
+    "js": 0,
+    "cpuBusyMs": 236.14200000000008,
+    "scriptMs": 23.734000000000034,
+    "layoutMs": 0,
+    "styleMs": 27.178999999999995,
+    "layoutCount": 0,
+    "heapMB": 6.760402679443359,
+    "fsRequests": 0,
+    "fsKBdown": 0.0693359375,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "seconds": 30
+   },
+   "authedColdStart": {
+    "now": 2626.2000000476837,
+    "tbt": 369,
+    "longTasks": 4,
+    "maxLongTask": 188,
+    "maxInteraction": 0,
+    "commits": 16,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 388,
+    "js": 241957,
+    "cpuBusyMs": 1995.6619999999998,
+    "scriptMs": 961.794,
+    "layoutMs": 174.906,
+    "styleMs": 87.64,
+    "layoutCount": 8,
+    "heapMB": 16.05681610107422,
+    "fsRequests": 1,
+    "fsKBdown": 0.38671875,
+    "fsKBup": 8.3115234375,
+    "fsConns": 1,
+    "authKB": 2.1162109375,
+    "readyMs": 2381,
+    "settledMs": 2617.2999999523163,
+    "fcp": 620,
+    "lcp": 2420
+   }
+  },
+  {
+   "loginPage": {
+    "fcp": 568,
+    "lcp": 852
+   },
+   "loginToDashboard": {
+    "now": 3296.5,
+    "tbt": 312,
+    "longTasks": 3,
+    "maxLongTask": 191,
+    "maxInteraction": 40,
+    "commits": 23,
+    "skeletonEpisodes": 2,
+    "cls": 0,
+    "nodes": 389,
+    "js": 247936,
+    "cpuBusyMs": 1563.5780000000002,
+    "scriptMs": 473.411,
+    "layoutMs": 137.888,
+    "styleMs": 96.526,
+    "layoutCount": 14,
+    "heapMB": 12.516517639160156,
+    "fsRequests": 11,
+    "fsKBdown": 659.1328125,
+    "fsKBup": 19.0283203125,
+    "fsConns": 11,
+    "authKB": 4.0927734375,
+    "readyMs": 2017.3999999761581,
+    "settledMs": 2280.7000000476837
+   },
+   "openFund": {
+    "now": 6763.100000023842,
+    "tbt": 428,
+    "longTasks": 4,
+    "maxLongTask": 171,
+    "maxInteraction": 96,
+    "commits": 9,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 375,
+    "js": 247936,
+    "cpuBusyMs": 910.0339999999995,
+    "scriptMs": 446.91400000000027,
+    "layoutMs": 104.908,
+    "styleMs": 56.961,
+    "layoutCount": 24,
+    "heapMB": 21.720966339111328,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 713.8000000715256,
+    "settledMs": 715.8000000715256
+   },
+   "idleFundPage": {
+    "now": 16316.200000047684,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 0,
+    "commits": 93,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 415,
+    "js": 247936,
+    "cpuBusyMs": 1120.458,
+    "scriptMs": 260.3230000000001,
+    "layoutMs": 22.645000000000024,
+    "styleMs": 197.992,
+    "layoutCount": 90,
+    "heapMB": 20.717838287353516,
+    "fsRequests": 1,
+    "fsKBdown": 0.42578125,
+    "fsKBup": 0.9501953125,
+    "fsConns": 1,
+    "authKB": 0,
+    "seconds": 8
+   },
+   "openTxTab": {
+    "now": 17232.800000071526,
+    "tbt": 464,
+    "longTasks": 2,
+    "maxLongTask": 493,
+    "maxInteraction": 576,
+    "commits": 9,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3479,
+    "js": 247936,
+    "cpuBusyMs": 727.9930000000005,
+    "scriptMs": 500.5869999999999,
+    "layoutMs": 79.38299999999998,
+    "styleMs": 44.89399999999999,
+    "layoutCount": 7,
+    "heapMB": 22.233551025390625,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 645.9000000953674,
+    "settledMs": 838.9000000953674,
+    "rows": 40
+   },
+   "scroll": {
+    "now": 20422.600000023842,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 40,
+    "commits": 13,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3481,
+    "js": 247936,
+    "cpuBusyMs": 386.87100000000106,
+    "scriptMs": 54.819999999999865,
+    "layoutMs": 3.6630000000000273,
+    "styleMs": 36.70200000000001,
+    "layoutCount": 5,
+    "heapMB": 22.609893798828125,
+    "fsRequests": 0,
+    "fsKBdown": 0.0234375,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "frames": 131,
+    "frameMedianMs": 16.700000000000728,
+    "frameP95Ms": 16.799999999999272,
+    "jankFrames": 0,
+    "jankPct": 0,
+    "worstFrameMs": 16.80000000000291
+   },
+   "openSheet": {
+    "now": 21840.600000023842,
+    "tbt": 161,
+    "longTasks": 1,
+    "maxLongTask": 211,
+    "maxInteraction": 248,
+    "commits": 17,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3686,
+    "js": 247936,
+    "cpuBusyMs": 525.0420000000009,
+    "scriptMs": 153.96999999999971,
+    "layoutMs": 58.70999999999993,
+    "styleMs": 124.5,
+    "layoutCount": 5,
+    "heapMB": 22.29027557373047,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 293.60000002384186,
+    "settledMs": 732.1000000238419
+   },
+   "createTx": {
+    "now": 23393.100000023842,
+    "tbt": 390,
+    "longTasks": 2,
+    "maxLongTask": 266,
+    "maxInteraction": 312,
+    "commits": 13,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3484,
+    "js": 247936,
+    "cpuBusyMs": 683.3000000000009,
+    "scriptMs": 554.3459999999998,
+    "layoutMs": 3.1039999999999957,
+    "styleMs": 39.761999999999965,
+    "layoutCount": 3,
+    "heapMB": 30.258270263671875,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "rowVisibleMs": 333.5,
+    "sheetClosedMs": 651.6000000238419
+   },
+   "backToDashboard": {
+    "now": 25231.700000047684,
+    "tbt": 140,
+    "longTasks": 2,
+    "maxLongTask": 156,
+    "maxInteraction": 0,
+    "commits": 6,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 404,
+    "js": 247936,
+    "cpuBusyMs": 331.0450000000014,
+    "scriptMs": 77.49999999999969,
+    "layoutMs": 8.039999999999935,
+    "styleMs": 23.776000000000018,
+    "layoutCount": 4,
+    "heapMB": 37.861473083496094,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 96.5,
+    "settledMs": 327.7999999523163
+   },
+   "warmRelaunch": {
+    "now": 1699.2999999523163,
+    "tbt": 433,
+    "longTasks": 5,
+    "maxLongTask": 217,
+    "maxInteraction": 0,
+    "commits": 16,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 388,
+    "js": 0,
+    "cpuBusyMs": 1454.895,
+    "scriptMs": 601.5279999999999,
+    "layoutMs": 185.933,
+    "styleMs": 84.744,
+    "layoutCount": 8,
+    "heapMB": 9.416816711425781,
+    "fsRequests": 5,
+    "fsKBdown": 7.701171875,
+    "fsKBup": 9.5908203125,
+    "fsConns": 5,
+    "authKB": 2.1162109375,
+    "readyMs": 1438.0999999046326,
+    "settledMs": 1693,
+    "fcp": 424,
+    "lcp": 1492
+   },
+   "idle": {
+    "now": 33234.89999997616,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 0,
+    "commits": 0,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 388,
+    "js": 0,
+    "cpuBusyMs": 258.50099999999986,
+    "scriptMs": 23.03900000000003,
+    "layoutMs": 0,
+    "styleMs": 25.245000000000005,
+    "layoutCount": 0,
+    "heapMB": 6.6983642578125,
+    "fsRequests": 0,
+    "fsKBdown": 2.5009765625,
+    "fsKBup": 5.7978515625,
+    "fsConns": 5,
+    "authKB": 0,
+    "seconds": 30
+   },
+   "authedColdStart": {
+    "now": 2279.7999999523163,
+    "tbt": 352,
+    "longTasks": 4,
+    "maxLongTask": 178,
+    "maxInteraction": 0,
+    "commits": 16,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 388,
+    "js": 241957,
+    "cpuBusyMs": 1719.2369999999999,
+    "scriptMs": 806.885,
+    "layoutMs": 158.019,
+    "styleMs": 72.80600000000001,
+    "layoutCount": 7,
+    "heapMB": 12.601581573486328,
+    "fsRequests": 2,
+    "fsKBdown": 0.38671875,
+    "fsKBup": 9.876953125,
+    "fsConns": 2,
+    "authKB": 2.1162109375,
+    "readyMs": 2037.6000000238419,
+    "settledMs": 2275.2999999523163,
+    "fcp": 596,
+    "lcp": 2080
+   }
+  },
+  {
+   "loginPage": {
+    "fcp": 624,
+    "lcp": 0
+   },
+   "loginToDashboard": {
+    "now": 3369.7000000476837,
+    "tbt": 314,
+    "longTasks": 4,
+    "maxLongTask": 168,
+    "maxInteraction": 40,
+    "commits": 23,
+    "skeletonEpisodes": 2,
+    "cls": 0,
+    "nodes": 389,
+    "js": 247936,
+    "cpuBusyMs": 1610.3509999999999,
+    "scriptMs": 474.54200000000003,
+    "layoutMs": 163.50799999999998,
+    "styleMs": 89.85799999999999,
+    "layoutCount": 13,
+    "heapMB": 12.391704559326172,
+    "fsRequests": 11,
+    "fsKBdown": 656.9765625,
+    "fsKBup": 18.23828125,
+    "fsConns": 11,
+    "authKB": 4.0927734375,
+    "readyMs": 2098,
+    "settledMs": 2368.2999999523163
+   },
+   "openFund": {
+    "now": 6887.5,
+    "tbt": 456,
+    "longTasks": 4,
+    "maxLongTask": 187,
+    "maxInteraction": 88,
+    "commits": 9,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 375,
+    "js": 247936,
+    "cpuBusyMs": 954.485,
+    "scriptMs": 474.4839999999999,
+    "layoutMs": 113.19000000000001,
+    "styleMs": 58.54100000000001,
+    "layoutCount": 24,
+    "heapMB": 24.232990264892578,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 740.1000000238419,
+    "settledMs": 742.1000000238419
+   },
+   "idleFundPage": {
+    "now": 16416.700000047684,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 0,
+    "commits": 91,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 415,
+    "js": 247936,
+    "cpuBusyMs": 972.5219999999997,
+    "scriptMs": 211.79199999999997,
+    "layoutMs": 21.382999999999985,
+    "styleMs": 176.002,
+    "layoutCount": 90,
+    "heapMB": 19.17529296875,
+    "fsRequests": 1,
+    "fsKBdown": 0.42578125,
+    "fsKBup": 0.9501953125,
+    "fsConns": 1,
+    "authKB": 0,
+    "seconds": 8
+   },
+   "openTxTab": {
+    "now": 17329,
+    "tbt": 438,
+    "longTasks": 2,
+    "maxLongTask": 473,
+    "maxInteraction": 560,
+    "commits": 9,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3479,
+    "js": 247936,
+    "cpuBusyMs": 689.7840000000004,
+    "scriptMs": 508.51599999999974,
+    "layoutMs": 40.858000000000004,
+    "styleMs": 43.78699999999996,
+    "layoutCount": 7,
+    "heapMB": 21.73189926147461,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 611.6000000238419,
+    "settledMs": 844.8999999761581,
+    "rows": 40
+   },
+   "scroll": {
+    "now": 20530.100000023842,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 40,
+    "commits": 13,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3481,
+    "js": 247936,
+    "cpuBusyMs": 330.16600000000017,
+    "scriptMs": 41.859000000000094,
+    "layoutMs": 3.581999999999974,
+    "styleMs": 33.52499999999997,
+    "layoutCount": 5,
+    "heapMB": 22.106040954589844,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "frames": 131,
+    "frameMedianMs": 16.69999999999709,
+    "frameP95Ms": 16.799999999999272,
+    "jankFrames": 0,
+    "jankPct": 0,
+    "worstFrameMs": 16.80000000000291
+   },
+   "openSheet": {
+    "now": 21951.100000023842,
+    "tbt": 150,
+    "longTasks": 1,
+    "maxLongTask": 200,
+    "maxInteraction": 240,
+    "commits": 17,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3686,
+    "js": 247936,
+    "cpuBusyMs": 501.96699999999873,
+    "scriptMs": 149.5860000000002,
+    "layoutMs": 56.02499999999999,
+    "styleMs": 114.80299999999998,
+    "layoutCount": 5,
+    "heapMB": 22.29693603515625,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 280.5,
+    "settledMs": 731.5
+   },
+   "createTx": {
+    "now": 23491.700000047684,
+    "tbt": 369,
+    "longTasks": 2,
+    "maxLongTask": 266,
+    "maxInteraction": 312,
+    "commits": 16,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 3484,
+    "js": 247936,
+    "cpuBusyMs": 704.1370000000011,
+    "scriptMs": 539.5390000000004,
+    "layoutMs": 3.622999999999932,
+    "styleMs": 63.520000000000024,
+    "layoutCount": 3,
+    "heapMB": 30.387184143066406,
+    "fsRequests": 1,
+    "fsKBdown": 0,
+    "fsKBup": 2.9580078125,
+    "fsConns": 1,
+    "authKB": 0,
+    "rowVisibleMs": 331.1999999284744,
+    "sheetClosedMs": 674.8999999761581
+   },
+   "backToDashboard": {
+    "now": 25320.800000071526,
+    "tbt": 94,
+    "longTasks": 2,
+    "maxLongTask": 138,
+    "maxInteraction": 0,
+    "commits": 6,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 404,
+    "js": 247936,
+    "cpuBusyMs": 304.07199999999966,
+    "scriptMs": 64.25999999999999,
+    "layoutMs": 4.4960000000000555,
+    "styleMs": 16.41799999999993,
+    "layoutCount": 4,
+    "heapMB": 29.962127685546875,
+    "fsRequests": 0,
+    "fsKBdown": 0,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "readyMs": 61.800000071525574,
+    "settledMs": 301.7000000476837
+   },
+   "warmRelaunch": {
+    "now": 1733,
+    "tbt": 432,
+    "longTasks": 4,
+    "maxLongTask": 220,
+    "maxInteraction": 0,
+    "commits": 16,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 388,
+    "js": 0,
+    "cpuBusyMs": 1488.371,
+    "scriptMs": 642.5640000000001,
+    "layoutMs": 191.53400000000002,
+    "styleMs": 74.89999999999999,
+    "layoutCount": 8,
+    "heapMB": 9.328514099121094,
+    "fsRequests": 3,
+    "fsKBdown": 0.38671875,
+    "fsKBup": 8.0185546875,
+    "fsConns": 3,
+    "authKB": 2.1162109375,
+    "readyMs": 1475.8000000715256,
+    "settledMs": 1724.8000000715256,
+    "fcp": 416,
+    "lcp": 1532
+   },
+   "idle": {
+    "now": 33254.39999997616,
+    "tbt": 0,
+    "longTasks": 0,
+    "maxLongTask": 0,
+    "maxInteraction": 0,
+    "commits": 0,
+    "skeletonEpisodes": 0,
+    "cls": 0,
+    "nodes": 388,
+    "js": 0,
+    "cpuBusyMs": 221.37000000000006,
+    "scriptMs": 20.54900000000004,
+    "layoutMs": 0,
+    "styleMs": 24.370000000000005,
+    "layoutCount": 0,
+    "heapMB": 6.7577362060546875,
+    "fsRequests": 0,
+    "fsKBdown": 0.0458984375,
+    "fsKBup": 0,
+    "fsConns": 0,
+    "authKB": 0,
+    "seconds": 30
+   },
+   "authedColdStart": {
+    "now": 2339.6999999284744,
+    "tbt": 376,
+    "longTasks": 4,
+    "maxLongTask": 175,
+    "maxInteraction": 0,
+    "commits": 16,
+    "skeletonEpisodes": 1,
+    "cls": 0,
+    "nodes": 388,
+    "js": 241957,
+    "cpuBusyMs": 1755.104,
+    "scriptMs": 858.0680000000001,
+    "layoutMs": 158.944,
+    "styleMs": 73.68299999999999,
+    "layoutCount": 8,
+    "heapMB": 14.362873077392578,
+    "fsRequests": 1,
+    "fsKBdown": 0,
+    "fsKBup": 8.3056640625,
+    "fsConns": 1,
+    "authKB": 2.1162109375,
+    "readyMs": 2073.1999999284744,
+    "settledMs": 2333.899999976158,
+    "fcp": 636,
+    "lcp": 2120
+   }
+  }
+ ]
+}

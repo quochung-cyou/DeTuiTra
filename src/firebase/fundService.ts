@@ -1,5 +1,5 @@
 import { db } from './config';
-import { collection, doc, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp, DocumentReference, DocumentData } from 'firebase/firestore';
+import { collection, doc, onSnapshot, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp, DocumentReference, DocumentData } from 'firebase/firestore';
 import { Fund, User } from '@/types';
 
 // Collection reference
@@ -102,6 +102,31 @@ export const getUserFunds = async (userId: string): Promise<Fund[]> => {
     console.error('Error getting user funds:', error);
     throw error;
   }
+};
+
+/**
+ * Realtime subscription to the user's funds. The first callback comes from the local cache when
+ * available (instant on relaunch), then the server result; later changes arrive as deltas.
+ */
+export const subscribeUserFunds = (
+  userId: string,
+  onData: (funds: Fund[]) => void,
+  onError?: (error: Error) => void
+): (() => void) => {
+  const q = query(fundsRef, where('members', 'array-contains', userId), orderBy('createdAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(
+        snapshot.docs.map((d) => {
+          const data = d.data({ serverTimestamps: 'estimate' });
+          const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now();
+          return { ...data, id: d.id, createdAt } as Fund;
+        })
+      );
+    },
+    (error) => onError?.(error)
+  );
 };
 
 /**

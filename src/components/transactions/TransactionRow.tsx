@@ -3,9 +3,8 @@ import { useApp } from "@/context/AppContext";
 import { Transaction } from "@/types";
 import { format } from "date-fns";
 import { ArrowUp, ArrowDown, User, Trash2, ChevronDown, ChevronUp, Calendar, AlertTriangle, Copy, Check, Hash } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
-import { useState, useEffect } from "react";
+import { memo, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -21,44 +20,29 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+const vndFormatter = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
+
 interface TransactionRowProps {
   transaction: Transaction;
 }
 
-export function TransactionRow({ transaction }: TransactionRowProps) {
+function TransactionRowImpl({ transaction }: TransactionRowProps) {
   const { getUserById, deleteTransaction } = useApp();
   const payer = getUserById(transaction.paidBy);
   const [isExpanded, setIsExpanded] = useState(false);
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [splitSumError, setSplitSumError] = useState<number | null>(null);
   const [showTransactionId, setShowTransactionId] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(amount);
-  };
+  const formatCurrency = (amount: number) => vndFormatter.format(amount);
   
-  // Calculate the sum of all split amounts
-  const calculateSplitSum = () => {
+  // Derived (no effect/state): non-zero split sum => data error
+  const splitSumError = useMemo(() => {
     const sum = transaction.splits.reduce((acc, split) => acc + split.amount, 0);
-    // Use a small epsilon value to handle floating point precision issues
-    return Math.abs(sum) < 0.01 ? 0 : sum;
-  };
-  
-  // Check if split amounts sum to zero on component mount
-  useEffect(() => {
-    const sum = calculateSplitSum();
-    if (sum !== 0) {
-      setSplitSumError(sum);
-    } else {
-      setSplitSumError(null);
-    }
+    return Math.abs(sum) < 0.01 ? null : sum;
   }, [transaction.splits]);
-  
+
   const handleDelete = async () => {
     await deleteTransaction(transaction.id);
     setIsDeleteDialogOpen(false);
@@ -76,16 +60,11 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
   if (!payer) return null;
 
   return (
-    <motion.div 
+    <div 
       className={cn(
-        "p-4 rounded-lg mb-3 border border-border/40 transition-all duration-300 relative group",
+        "p-4 rounded-lg mb-3 border border-border/40 transition-colors duration-150 relative group [content-visibility:auto] [contain-intrinsic-size:auto_110px]",
         isExpanded ? "bg-blue-50/80 shadow-md" : "bg-card hover:border-blue-200 hover:bg-blue-50/50"
       )}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.2 }}
-      layout
     >
       {/* Split sum error warning */}
       {splitSumError !== null && (
@@ -99,14 +78,9 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
       )}
       
       {/* Transaction ID display (conditionally shown) */}
-      <AnimatePresence>
-        {showTransactionId && (
-          <motion.div 
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="mb-2 p-2 bg-secondary/50 border border-border rounded-md flex items-center justify-between text-xs"
+      {showTransactionId && (
+          <div 
+            className="animate-in fade-in-0 duration-150 mb-2 p-2 bg-secondary/50 border border-border rounded-md flex items-center justify-between text-xs"
           >
             <div className="flex items-center gap-1.5">
               <Hash className="h-3 w-3 text-muted-foreground" />
@@ -123,9 +97,8 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
                 <Copy className="h-3 w-3 text-muted-foreground" />
               )}
             </button>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
       
       {/* Main transaction row content */}
       <div className="flex justify-between items-start gap-4">
@@ -133,7 +106,7 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
         <div className="flex items-start gap-3 flex-1 min-w-0">
           <div className="relative flex-shrink-0">
             <Avatar className={cn(
-              "h-12 w-12 transition-all duration-300 bg-gradient-to-br from-blue-400 to-blue-600 ring-2",
+              "h-12 w-12 transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300 bg-gradient-to-br from-blue-400 to-blue-600 ring-2",
               isExpanded ? "ring-blue-300" : "ring-blue-100"
             )}>
               <AvatarImage src={payer.photoURL} alt={payer.displayName} />
@@ -212,7 +185,7 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
                   <Button 
                     size="sm" 
                     variant="ghost" 
-                    className="h-7 w-7 rounded-full bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground border border-border hover:border-border/80 transition-all duration-200 shadow-sm hover:shadow-md flex items-center justify-center"
+                    className="h-7 w-7 rounded-full bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground border border-border hover:border-border/80 transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 shadow-sm hover:shadow-md flex items-center justify-center"
                     aria-label="Show transaction ID"
                     onClick={() => setShowTransactionId(!showTransactionId)}
                   >
@@ -231,7 +204,7 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
                 <Button 
                   size="sm" 
                   variant="ghost" 
-                  className="h-7 w-7 rounded-full bg-red-50 hover:bg-red-100 text-red-500 hover:text-red-600 border border-red-200 hover:border-red-300 transition-all duration-200 shadow-sm hover:shadow-md flex items-center justify-center"
+                  className="h-7 w-7 rounded-full bg-red-50 hover:bg-red-100 text-red-500 hover:text-red-600 border border-red-200 hover:border-red-300 transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 shadow-sm hover:shadow-md flex items-center justify-center"
                   aria-label="Delete transaction"
                   title="Delete transaction"
                 >
@@ -289,7 +262,7 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
                     <TooltipTrigger asChild>
                       <div
                         className={cn(
-                          "flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full cursor-pointer transition-all",
+                          "flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,transform]",
                           isPositive 
                             ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200" 
                             : "bg-rose-100 text-rose-700 hover:bg-rose-200"
@@ -344,14 +317,9 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
       </button>
 
       {/* Expandable split details */}
-      <AnimatePresence>
         {isExpanded && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mt-3 pt-3 border-t border-blue-200/50 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-3"
+          <div
+            className="animate-in fade-in-0 duration-150 mt-3 pt-3 border-t border-blue-200/50 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-3"
           >
             {transaction.splits.map((split, i) => {
               const splitUser = getUserById(split.userId);
@@ -360,11 +328,8 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
               const isPayerSplit = splitUser.id === payer.id;
               
               return (
-                <motion.div 
+                <div 
                   key={`${splitUser.id}-${i}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
                   className={cn(
                     "flex items-center gap-3 p-2 rounded-lg",
                     isPayerSplit 
@@ -394,12 +359,13 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
                       {formatCurrency(split.amount)}
                     </span>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }
+
+export const TransactionRow = memo(TransactionRowImpl);

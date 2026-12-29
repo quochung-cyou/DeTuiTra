@@ -8,7 +8,6 @@ import { useApp } from "@/context/AppContext";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
-import { motion } from "framer-motion";
 import { useMemo } from "react";
 
 interface FundCardProps {
@@ -16,7 +15,7 @@ interface FundCardProps {
   delay?: number;
 }
 
-export function FundCard({ fund, delay = 0 }: FundCardProps) {
+export function FundCard({ fund }: FundCardProps) {
   const { setSelectedFund, getUserById } = useApp();
   const navigate = useNavigate();
 
@@ -39,21 +38,12 @@ export function FundCard({ fund, delay = 0 }: FundCardProps) {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ 
-        duration: 0.5, 
-        delay: delay * 0.1,
-        type: "spring",
-        stiffness: 100 
-      }}
-    >
-      <Card className="overflow-hidden transition-all duration-300 hover:shadow-lg group">
+    <div className="animate-in fade-in-0 duration-200">
+      <Card className="overflow-hidden transition-shadow duration-150 hover:shadow-lg group">
         <CardHeader className="pb-2 relative">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-3">
-              <div className="text-4xl group-hover:scale-110 transition-transform duration-300">{fund.icon}</div>
+              <div className="text-4xl group-hover:scale-110 transition-transform duration-150">{fund.icon}</div>
               <div>
                 <CardTitle className="text-lg sm:text-xl">{fund.name}</CardTitle>
                 <CardDescription className="line-clamp-2">{fund.description}</CardDescription>
@@ -76,42 +66,34 @@ export function FundCard({ fund, delay = 0 }: FundCardProps) {
         </CardContent>
         <CardFooter className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex -space-x-3">
-            {memberUsers.map((member, index) => (
-              <motion.div
-                key={member.id}
-                initial={{ x: -10, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: index * 0.1 + 0.2, duration: 0.3 }}
-              >
+            {memberUsers.map((member) => (
+              <div key={member.id}>
                 <Avatar className="h-8 w-8 border-2 border-background ring-2 ring-white">
                   <AvatarImage src={member.photoURL} alt={member.displayName} />
                   <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
                     {member.displayName.charAt(0)}
                   </AvatarFallback>
                 </Avatar>
-              </motion.div>
+              </div>
             ))}
             {fund.members.length > 5 && (
-              <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.6, duration: 0.3 }}
+              <div
                 className="flex items-center justify-center h-8 w-8 rounded-full bg-secondary text-xs font-medium border-2 border-background ring-2 ring-white"
               >
                 +{fund.members.length - 5}
-              </motion.div>
+              </div>
             )}
           </div>
           <Button 
             size="sm" 
             onClick={handleViewFund}
-            className="w-full sm:w-auto group-hover:bg-blue-600 transition-colors duration-300"
+            className="w-full sm:w-auto group-hover:bg-blue-600 transition-colors duration-150"
           >
             Xem chi tiết
-            <ArrowRight className="ml-1 h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
+            <ArrowRight className="ml-1 h-4 w-4 group-hover:translate-x-1 transition-transform duration-150" />
           </Button>
         </CardFooter>
       </Card>
-    </motion.div>
+    </div>
   );
 }

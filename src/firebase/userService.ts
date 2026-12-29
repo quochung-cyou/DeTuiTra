@@ -8,7 +8,8 @@ import {
   getDoc, 
   setDoc, 
   updateDoc, 
-  serverTimestamp} from 'firebase/firestore';
+  serverTimestamp,
+  documentId} from 'firebase/firestore';
 import { User } from '@/types';
 import { User as FirebaseUser } from 'firebase/auth';
 
@@ -125,30 +126,24 @@ export const getUsersByIds = async (userIds: string[]): Promise<Map<string, User
   try {
     // Fetch uncached users from Firestore in batches
     // Firestore has a limit of 10 docs per batch, but we can do multiple queries
-    const batchSize = 10;
+    // Firestore allows up to 30 values in an "in" filter: one request per 30 users instead of one getDoc each
+    const batchSize = 30;
     const batches: string[][] = [];
-    
     for (let i = 0; i < uncachedUserIds.length; i += batchSize) {
       batches.push(uncachedUserIds.slice(i, i + batchSize));
     }
-    
-    const fetchPromises = batches.map(async (batch) => {
-      const userDocs = await Promise.all(
-        batch.map(userId => getDoc(doc(db, USERS_COLLECTION, userId)))
-      );
-      
-      return userDocs.map((userDoc, index) => ({
-        userId: batch[index],
-        doc: userDoc
-      }));
-    });
-    
-    const batchResults = await Promise.all(fetchPromises);
+
+    const batchResults = await Promise.all(
+      batches.map(async (batch) => {
+        const snap = await getDocs(query(collection(db, USERS_COLLECTION), where(documentId(), 'in', batch)));
+        return snap.docs.map((d) => ({ userId: d.id, doc: d }));
+      })
+    );
     const allResults = batchResults.flat();
-    
+
     // Process results
     for (const { userId, doc: userDoc } of allResults) {
-      if (userDoc.exists()) {
+      {
         const userData = userDoc.data();
         const user: User = {
           id: userId,
@@ -383,14 +378,10 @@ export const syncUserWithFirestore = async (firebaseUser: FirebaseUser): Promise
         await saveUser(updatedUser);
         return updatedUser;
       } else {
-        // Update login timestamp without affecting user data
-        try {
-          await updateDoc(doc(db, USERS_COLLECTION, firebaseUser.uid), {
-            lastLoginAt: serverTimestamp(),
-          });
-        } catch (err) {
-          console.warn('Could not update lastLoginAt timestamp:', err);
-        }
+        // Update login timestamp without affecting user data (fire-and-forget: nothing depends on it)
+        updateDoc(doc(db, USERS_COLLECTION, firebaseUser.uid), {
+          lastLoginAt: serverTimestamp(),
+        }).catch((err) => console.warn('Could not update lastLoginAt timestamp:', err));
         
         return existingUser;
       }

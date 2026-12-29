@@ -34,8 +34,8 @@ export const SpotlightCard = ({
       return;
     }
 
-    const duration = 2000; // 2 seconds
-    const steps = 60;
+    const duration = 500; // was 2s / 60 state updates per card
+    const steps = 10;
     const increment = counterValue / steps;
     let current = 0;
 
@@ -121,7 +121,7 @@ export const SpotlightCard = ({
         relative rounded-xl border border-neutral-200 dark:border-neutral-800 
         bg-white dark:bg-neutral-900 overflow-hidden 
         ${spacing.padding} ${fullHeight ? "h-full" : "min-h-48 sm:min-h-64"} 
-        transition-all duration-300 ease-in-out
+        transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300 ease-in-out
         hover:shadow-lg hover:shadow-neutral-200/50 dark:hover:shadow-neutral-800/50
         hover:border-neutral-300 dark:hover:border-neutral-700
         ${className}

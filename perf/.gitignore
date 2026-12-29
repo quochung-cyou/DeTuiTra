@@ -1,0 +1,9 @@
+node_modules
+*.log
+firestore.rules
+results/*.tmp
+.chrome-profile*
+dist-*/
+emu.log
+*.log
+probe.png

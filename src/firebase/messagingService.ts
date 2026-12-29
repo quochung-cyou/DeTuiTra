@@ -1,4 +1,4 @@
-import { doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, orderBy, Timestamp, onSnapshot, collectionGroup, writeBatch, arrayUnion } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, orderBy, Timestamp, onSnapshot, collectionGroup, writeBatch, arrayUnion, limit } from 'firebase/firestore';
 import { db } from './config';
 import { User } from '@/types';
 import { getUserById } from './userService';
@@ -375,4 +375,37 @@ export const unsubscribeFromAllNotifications = () => {
     unsubscribe();
   });
   activeListeners.clear();
+};
+
+/**
+ * Realtime listener for NEW notifications of the given funds (createdAt > since).
+ * Replaces the old "poll every 15s and re-read every notification of every fund" approach:
+ * only documents newer than `since` are ever transferred, and only once.
+ * @returns unsubscribe function
+ */
+export const subscribeToFundNotifications = (
+  fundIds: string[],
+  since: number,
+  onNew: (notification: any) => void
+): (() => void) => {
+  const unsubs = fundIds.map((fundId) => {
+    const q = query(
+      collection(db, FUND_NOTIFICATIONS_COLLECTION, fundId, 'notifications'),
+      where('createdAt', '>', since),
+      orderBy('createdAt', 'desc'),
+      limit(20) // bounded catch-up: never download a fund's whole notification history
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type !== 'added') return;
+          const data = change.doc.data();
+          onNew({ id: change.doc.id, fundId, ...data, createdAt: new Date(data.createdAt) });
+        });
+      },
+      (error) => console.error(`Notification listener error for fund ${fundId}:`, error)
+    );
+  });
+  return () => unsubs.forEach((u) => u());
 };

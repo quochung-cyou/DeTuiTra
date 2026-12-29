@@ -17,7 +17,7 @@ export function LoginPage() {
         <div className="space-y-6">
           <Button
             onClick={login}
-            className="w-full flex items-center justify-center gap-2 py-6 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200 rounded-xl transition-all shadow-sm"
+            className="w-full flex items-center justify-center gap-2 py-6 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200 rounded-xl transition-[color,background-color,border-color,box-shadow,opacity,transform] shadow-sm"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

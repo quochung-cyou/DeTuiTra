@@ -7,9 +7,8 @@ import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { TransactionRow } from "./TransactionRow";
 import { ChevronDown, Clock, Search, AlertCircle, AlertTriangle } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Input } from "@/components/ui/input";
-import { motion, AnimatePresence } from "framer-motion";
 import { isWithinInterval, startOfDay, endOfDay } from "date-fns";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -34,102 +33,93 @@ const isTransactionValid = (transaction: Transaction): boolean => {
   return Math.abs(sum) < 0.01;
 };
 
+const PAGE_SIZE = 40;
+
 export function TransactionList({ fund, searchQuery = "", dateRange }: TransactionListProps) {
-  const { transactions, getUserById } = useApp();
+  const { transactions, getUserById, transactionsLoaded } = useApp();
   const [isExpanded, setIsExpanded] = useState(true);
   const [localSearchTerm, setLocalSearchTerm] = useState("");
   const [showInvalidOnly, setShowInvalidOnly] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
+  const fundTransactions = useMemo(() => transactions.filter(t => t.fundId === fund.id), [transactions, fund.id]);
+
   // Count invalid transactions
-  const invalidTransactionsCount = transactions
-    .filter(transaction => transaction.fundId === fund.id)
-    .filter(transaction => !isTransactionValid(transaction))
-    .length;
-  
+  const invalidTransactionsCount = useMemo(
+    () => fundTransactions.filter(t => !isTransactionValid(t)).length,
+    [fundTransactions]
+  );
+
   useEffect(() => {
     // Use the external search query if provided
     if (searchQuery !== undefined) {
       setLocalSearchTerm(searchQuery);
     }
   }, [searchQuery]);
-  
-  // Filter and sort transactions
-  const filteredTransactions = transactions
-    .filter(transaction => transaction.fundId === fund.id)
-    // Filter by invalid transactions if the toggle is on
-    .filter(transaction => {
-      if (showInvalidOnly) {
-        return !isTransactionValid(transaction);
-      }
-      return true;
-    })
-    .filter(transaction => {
-      const searchLowerCase = localSearchTerm.toLowerCase();
-      
-      // Search by description
-      if (transaction.description.toLowerCase().includes(searchLowerCase)) {
-        return true;
-      }
-      
-      // Search by amount
-      if (transaction.amount.toString().includes(searchLowerCase)) {
-        return true;
-      }
-      
-      // Search by user name
-      const splitsMatch = transaction.splits.some(split => {
-        const user = getUserById(split.userId);
-        return user && user.displayName.toLowerCase().includes(searchLowerCase);
-      });
-      
-      return splitsMatch;
-    })
-    .filter(transaction => {
-      // Date range filtering
-      if (dateRange?.from && dateRange?.to) {
-        const transactionDate = new Date(transaction.createdAt);
-        return isWithinInterval(transactionDate, {
-          start: startOfDay(dateRange.from),
-          end: endOfDay(dateRange.to)
-        });
-      } else if (dateRange?.from) {
-        const transactionDate = new Date(transaction.createdAt);
-        return transactionDate >= startOfDay(dateRange.from);
-      }
-      return true;
-    })
-    .sort((a, b) => b.createdAt - a.createdAt);
 
-  // Group transactions by date
-  const groupByDate = (transactions: Transaction[]) => {
-    const groups: Record<string, Transaction[]> = {};
-    
-    transactions.forEach((transaction) => {
+  // Filter and sort transactions (memoized: previously recomputed on every render)
+  const filteredTransactions = useMemo(() => {
+    const searchLowerCase = localSearchTerm.toLowerCase();
+    const from = dateRange?.from ? startOfDay(dateRange.from) : null;
+    const to = dateRange?.from && dateRange?.to ? endOfDay(dateRange.to) : null;
+    return fundTransactions
+      .filter(transaction => {
+        if (showInvalidOnly && isTransactionValid(transaction)) return false;
+        if (searchLowerCase) {
+          const matches =
+            transaction.description.toLowerCase().includes(searchLowerCase) ||
+            transaction.amount.toString().includes(searchLowerCase) ||
+            transaction.splits.some(split => {
+              const user = getUserById(split.userId);
+              return user && user.displayName.toLowerCase().includes(searchLowerCase);
+            });
+          if (!matches) return false;
+        }
+        if (from && to) {
+          return isWithinInterval(new Date(transaction.createdAt), { start: from, end: to });
+        } else if (from) {
+          return new Date(transaction.createdAt) >= from;
+        }
+        return true;
+      })
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }, [fundTransactions, showInvalidOnly, localSearchTerm, dateRange?.from, dateRange?.to, getUserById]);
+
+  // Progressive rendering: mount a page of rows at a time instead of every transaction at once.
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [fund.id, showInvalidOnly, localSearchTerm, dateRange?.from, dateRange?.to]);
+
+  // Group (only the visible slice) by date
+  const groupedTransactions = useMemo(() => {
+    const groups = new Map<string, Transaction[]>();
+    for (const transaction of filteredTransactions.slice(0, visibleCount)) {
       const date = format(transaction.createdAt, 'dd/MM/yyyy');
-      if (!groups[date]) {
-        groups[date] = [];
-      }
-      groups[date].push(transaction);
-    });
-    
-    return Object.entries(groups).map(([date, transactions]) => ({
-      date,
-      transactions,
-    }));
-  };
+      const g = groups.get(date);
+      if (g) g.push(transaction); else groups.set(date, [transaction]);
+    }
+    return Array.from(groups, ([date, transactions]) => ({ date, transactions }));
+  }, [filteredTransactions, visibleCount]);
 
-  const groupedTransactions = groupByDate(filteredTransactions);
+  const hasMore = visibleCount < filteredTransactions.length;
+  const loadMore = useCallback(() => setVisibleCount(c => c + PAGE_SIZE), []);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const viewport = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+    const io = new IntersectionObserver((entries) => { if (entries.some(e => e.isIntersecting)) loadMore(); }, { root: viewport ?? null, rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, loadMore, visibleCount]);
 
   // Scroll to top when new transactions are added
   useEffect(() => {
-    if (scrollAreaRef.current && filteredTransactions.length > 0) {
-      scrollAreaRef.current.scrollTop = 0;
-    }
-  }, [filteredTransactions.length]);
+    const viewport = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+    if (viewport && fundTransactions.length > 0) viewport.scrollTop = 0;
+  }, [fundTransactions.length]);
 
   return (
-    <Card className="h-[500px] flex flex-col overflow-hidden transition-shadow duration-300 hover:shadow-md">
+    <Card className="h-[500px] flex flex-col overflow-hidden ">
       <CardHeader className="pb-2 border-b">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <CardTitle className="text-lg flex items-center gap-2">
@@ -150,14 +140,12 @@ export function TransactionList({ fund, searchQuery = "", dateRange }: Transacti
                 </Tooltip>
               </TooltipProvider>
             )}
-            <motion.div
-              animate={{ rotate: isExpanded ? 180 : 0 }}
-              transition={{ duration: 0.2 }}
-              className="cursor-pointer"
+            <div
+              className={`cursor-pointer transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
               onClick={() => setIsExpanded(!isExpanded)}
             >
               <ChevronDown className="h-4 w-4" />
-            </motion.div>
+            </div>
           </CardTitle>
           
           <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
@@ -191,75 +179,50 @@ export function TransactionList({ fund, searchQuery = "", dateRange }: Transacti
         </div>
       </CardHeader>
       
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="flex-1 overflow-hidden"
-          >
-            <CardContent className="p-0 h-full">
-              <ScrollArea className="h-full" ref={scrollAreaRef}>
-                <div className="px-4 pb-4 space-y-6">
-                  {groupedTransactions.length === 0 ? (
-                    <div className="text-center py-16 text-muted-foreground flex flex-col items-center">
-                      <motion.div 
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ duration: 0.5 }}
-                        className="mb-3 text-xl opacity-50"
-                      >
-                        <AlertCircle className="h-12 w-12 text-muted-foreground opacity-30" />
-                      </motion.div>
-                      {localSearchTerm || dateRange?.from ? (
-                        <p>Không tìm thấy giao dịch nào phù hợp</p>
-                      ) : (
-                        <p>Chưa có giao dịch nào</p>
-                      )}
+      {isExpanded && (
+        <div className="flex-1 overflow-hidden animate-in fade-in-0 duration-150">
+          <CardContent className="p-0 h-full">
+            <ScrollArea className="h-full" ref={scrollAreaRef}>
+              <div className="px-4 pb-4 space-y-6">
+                {groupedTransactions.length === 0 ? (
+                  <div className="text-center py-16 text-muted-foreground flex flex-col items-center">
+                    <div className="mb-3 text-xl opacity-50">
+                      <AlertCircle className="h-12 w-12 text-muted-foreground opacity-30" />
                     </div>
-                  ) : (
-                    <AnimatePresence>
-                      {groupedTransactions.map((group) => (
-                        <motion.div 
-                          key={group.date} 
-                          className="space-y-2"
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.3 }}
-                        >
-                          <div className="sticky top-0 bg-card/90 backdrop-blur-sm z-10 py-2 font-medium text-sm text-muted-foreground border-b border-border/50">
-                            {format(new Date(group.transactions[0].createdAt), "EEEE, dd/MM/yyyy", { locale: vi })}
-                          </div>
-                          <div className="space-y-2">
-                            <AnimatePresence>
-                              {group.transactions.map((transaction, index) => (
-                                <motion.div
-                                  key={transaction.id}
-                                  initial={{ opacity: 0, y: 10 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  exit={{ opacity: 0, scale: 0.95 }}
-                                  transition={{ 
-                                    duration: 0.3, 
-                                    delay: index * 0.05,
-                                  }}
-                                >
-                                  <TransactionRow transaction={transaction} />
-                                </motion.div>
-                              ))}
-                            </AnimatePresence>
-                          </div>
-                        </motion.div>
-                      ))}
-                    </AnimatePresence>
-                  )}
-                </div>
-              </ScrollArea>
-            </CardContent>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                    {!transactionsLoaded ? (
+                      <p>Đang tải giao dịch…</p>
+                    ) : localSearchTerm || dateRange?.from ? (
+                      <p>Không tìm thấy giao dịch nào phù hợp</p>
+                    ) : (
+                      <p>Chưa có giao dịch nào</p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {groupedTransactions.map((group) => (
+                      <div key={group.date} className="space-y-2">
+                        <div className="sticky top-0 bg-card/95 z-10 py-2 font-medium text-sm text-muted-foreground border-b border-border/50">
+                          {format(new Date(group.transactions[0].createdAt), "EEEE, dd/MM/yyyy", { locale: vi })}
+                        </div>
+                        <div className="space-y-2">
+                          {group.transactions.map((transaction) => (
+                            <TransactionRow key={transaction.id} transaction={transaction} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    {hasMore && (
+                      <div ref={sentinelRef} className="py-3 text-center text-xs text-muted-foreground">
+                        Đang tải thêm… ({filteredTransactions.length - visibleCount})
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </div>
+      )}
     </Card>
   );
 }

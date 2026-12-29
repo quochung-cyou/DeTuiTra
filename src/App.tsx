@@ -1,9 +1,7 @@
 
 import { Suspense, lazy } from "react";
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppProvider } from "./context/AppContext";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
@@ -21,22 +19,9 @@ const CreateFund = lazy(() => import("./pages/CreateFund" /* webpackChunkName: "
 const FundDetails = lazy(() => import("./pages/FundDetails" /* webpackChunkName: "fund-details" */));
 const NotFound = lazy(() => import("./pages/NotFound" /* webpackChunkName: "not-found" */));
 
-// Create a more optimized QueryClient
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false, // Prevents unnecessary refetches
-      retry: 1,                    // Limit retry attempts
-      staleTime: 60 * 1000,        // Data is fresh for 1 minute
-    },
-  },
-});
-
 const App = () => (
-  <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AppProvider>
-        <Toaster />
         <Sonner />
         {/* PWA Components */}
         <PWAInitializer autoAskPermission={true} delayPermissionPrompt={5000} />
@@ -84,7 +69,6 @@ const App = () => (
         </BrowserRouter>
       </AppProvider>
     </TooltipProvider>
-  </QueryClientProvider>
 );
 
 export default App;

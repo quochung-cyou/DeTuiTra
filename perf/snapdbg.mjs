@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['notifications'] });
+const page = await ctx.newPage();
+page.on('console', (m) => { if (m.text().includes('[txsnap]')) console.log(m.text()); });
+await page.goto(process.argv[2] + '/login'); await page.fill('input[type=email]', 'bench@test.dev'); await page.fill('input[type=password]', 'benchpass123'); await page.tap('button[type=submit]');
+await page.waitForFunction(() => [...document.querySelectorAll('button')].filter((x) => x.textContent.includes('Xem chi tiết')).length === 6);
+await page.waitForTimeout(2000);
+await page.locator('div.overflow-hidden', { hasText: 'Quỹ lớp (stress)' }).last().getByRole('button', { name: /Xem chi tiết/ }).tap();
+await page.waitForTimeout(4000);
+await page.goto('about:blank'); await new Promise((r) => setTimeout(r, 300)); await b.close();

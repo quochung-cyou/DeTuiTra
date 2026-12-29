@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => ({
     // PWA Plugin
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registration is deferred to idle in src/utils/pwaUtils.ts
       includeAssets: ['favicon.ico', 'logo.png', 'apple-touch-icon-180x180.png', 'maskable-icon-512x512.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
         name: 'Để Tui Trả',

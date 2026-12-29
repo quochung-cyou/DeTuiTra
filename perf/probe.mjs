@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+const BASE = process.argv[2];
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['notifications'] });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
+page.on('console', (m) => { if (m.type() === 'error') console.log('[console.error]', m.text().slice(0, 300)); });
+await page.goto(BASE + '/login');
+await page.fill('input[type=email]', 'bench@test.dev'); await page.fill('input[type=password]', 'benchpass123'); await page.tap('button[type=submit]');
+await page.waitForFunction(() => [...document.querySelectorAll('button')].filter((x) => x.textContent.includes('Xem chi tiết')).length === 6, null, { timeout: 15000 });
+await page.waitForTimeout(2500);
+await page.locator('div.overflow-hidden', { hasText: 'Quỹ lớp (stress)' }).last().getByRole('button', { name: /Xem chi tiết/ }).tap();
+await page.waitForTimeout(4000);
+console.log('url', page.url(), '| h3s:', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('h3')].map((h) => h.textContent + '=' + h.parentElement.nextElementSibling?.textContent).slice(0, 5))));
+await page.screenshot({ path: 'probe.png' });
+await b.close();

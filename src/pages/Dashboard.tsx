@@ -5,8 +5,7 @@ import { useApp } from "@/context/AppContext";
 import { PlusIcon, WalletCardsIcon, SearchIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
 import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
 import { TestNotification } from "@/components/pwa";
 import { BankAccountButton } from "@/components/profile/BankAccountButton";
@@ -24,7 +23,6 @@ export default function Dashboard() {
       return;
     }
 
-    console.log('Dashboard: Loading users for funds...');
     const allUserIds = new Set<string>();
     
     funds.forEach(fund => {
@@ -34,53 +32,39 @@ export default function Dashboard() {
     });
 
     const userIdsArray = Array.from(allUserIds);
-    console.log('Dashboard: Found user IDs to load:', userIdsArray);
 
     if (userIdsArray.length > 0) {
       setUsersLoadingForFunds(true);
       loadUsers(userIdsArray).finally(() => {
-        console.log('Dashboard: User loading complete');
         setUsersLoadingForFunds(false);
       });
     }
   }, [funds, hasInitiallyLoaded, loadUsers]);
 
+  // Warm the fund page chunk while the user is looking at the dashboard
+  useEffect(() => {
+    if (!hasInitiallyLoaded || funds.length === 0) return;
+    const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number);
+    const run = () => { import("@/pages/FundDetails"); };
+    const id = ric ? ric(run, { timeout: 3000 }) : window.setTimeout(run, 1500);
+    return () => { if (ric && (window as any).cancelIdleCallback) (window as any).cancelIdleCallback(id); else clearTimeout(id); };
+  }, [hasInitiallyLoaded, funds.length]);
+
   // Filter funds based on search term
-  const filteredFunds = funds.filter(fund => 
-    fund.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    fund.description.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredFunds = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return funds.filter(fund => fund.name.toLowerCase().includes(q) || fund.description.toLowerCase().includes(q));
+  }, [funds, searchTerm]);
 
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2
-      }
-    }
-  };
-
-  const item = {
-    hidden: { y: 20, opacity: 0 },
-    show: { y: 0, opacity: 1, transition: { type: "spring", stiffness: 70 } }
-  };
-
-  // Show loading until initial data load is complete or users are loading
-  if (!hasInitiallyLoaded || isLoading || usersLoadingForFunds) {
-    console.log("Rendering DashboardSkeleton");
+  // Skeleton only while there is nothing to show yet. Background refreshes (isLoading) and member-profile
+  // loading must never replace content that is already on screen (that caused skeleton flicker).
+  if (!hasInitiallyLoaded) {
     return <DashboardSkeleton />
   }
 
   return (
     <div className="container mx-auto max-w-5xl py-6 px-4 sm:px-6">
-      <motion.div 
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 animate-in fade-in-0 duration-200">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
             Xin chào, {currentUser?.displayName}
@@ -90,37 +74,29 @@ export default function Dashboard() {
         <div className="flex gap-2">
           <BankAccountButton />
           <TestNotification variant="outline" size="sm" />
-          <Button asChild className="group shadow-md hover:shadow-lg transition-all duration-300">
+          <Button asChild className="group shadow-md hover:shadow-lg transition-shadow duration-150">
             <Link to="/funds/new" className="flex items-center gap-1">
-              <PlusIcon className="h-4 w-4 group-hover:rotate-90 transition-transform duration-300" />
+              <PlusIcon className="h-4 w-4 group-hover:rotate-90 transition-transform duration-150" />
               <span>Tạo quỹ mới</span>
             </Link>
           </Button>
         </div>
-      </motion.div>
+      </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.5 }}
-        className="mb-6"
-      >
+      <div className="mb-6">
         <div className="relative">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Tìm kiếm quỹ..." 
-            className="pl-10 transition-all focus-within:shadow-md"
+            className="pl-10 transition-shadow focus-within:shadow-md"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-      </motion.div>
+      </div>
 
-      <motion.div className="space-y-6" variants={container} initial="hidden" animate="show">
-        <motion.h2 
-          className="text-xl font-semibold mb-4 flex items-center gap-2"
-          variants={item}
-        >
+      <div className="space-y-6">
+        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
           <WalletCardsIcon className="h-5 w-5 text-blue-500" />
           <span>Quỹ của bạn</span>
           {searchTerm && (
@@ -128,13 +104,10 @@ export default function Dashboard() {
               ({filteredFunds.length} kết quả)
             </span>
           )}
-        </motion.h2>
+        </h2>
 
         {filteredFunds.length === 0 ? (
-          <motion.div 
-            className="text-center p-12 bg-gradient-to-br from-blue-50 to-white rounded-lg border border-blue-100 shadow-inner"
-            variants={item}
-          >
+          <div className="text-center p-12 bg-gradient-to-br from-blue-50 to-white rounded-lg border border-blue-100 shadow-inner">
             {searchTerm ? (
               <>
                 <h3 className="text-lg font-medium mb-2">Không tìm thấy quỹ nào</h3>
@@ -159,15 +132,15 @@ export default function Dashboard() {
                 </Button>
               </>
             )}
-          </motion.div>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredFunds.map((fund, index) => (
-              <FundCard key={fund.id} fund={fund} delay={index} />
+            {filteredFunds.map((fund) => (
+              <FundCard key={fund.id} fund={fund} />
             ))}
           </div>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

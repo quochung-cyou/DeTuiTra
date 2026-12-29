@@ -1,0 +1,14 @@
+{
+  "name": "detuitra-perf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "emulators": "firebase emulators:start --only auth,firestore --project jadeg-money",
+    "seed": "node seed.mjs",
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0",
+    "firebase-admin": "^12.7.0"
+  }
+}

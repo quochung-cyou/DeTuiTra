@@ -1,7 +1,6 @@
 "use client"
 
-import { animate, motion } from "framer-motion"
-import React, { useEffect } from "react"
+import React, { useMemo } from "react"
 import { cn } from "@/lib/utils"
 
 export interface AnimatedCardProps {
@@ -52,23 +51,6 @@ export function AnimatedCard({ className, title, description, icons = [] }: Anim
 }
 
 function AnimatedIcons({ icons }: { icons: AnimatedCardProps["icons"] }) {
-  const scale = [1, 1.1, 1]
-  const transform = ["translateY(0px)", "translateY(-4px)", "translateY(0px)"]
-  
-  const sequence = icons.map((_, index) => [
-    `.circle-${index + 1}`,
-    { scale, transform },
-    { duration: 0.8 },
-  ])
-
-  useEffect(() => {
-    // Using type assertion to handle the animate function parameters
-    animate(sequence as any, {
-      repeat: Infinity,
-      repeatDelay: 1,
-    })
-  }, [sequence])
-
   return (
     <div className="p-3 sm:p-4 overflow-hidden h-full relative flex items-center justify-center">
       <div className="flex flex-row flex-shrink-0 justify-center items-center gap-1 sm:gap-2">
@@ -77,9 +59,10 @@ function AnimatedIcons({ icons }: { icons: AnimatedCardProps["icons"] }) {
             key={index}
             className={cn(
               sizeMap[icon.size || "lg"],
-              `circle-${index + 1}`,
+              "fx-bob",
               icon.className
             )}
+            style={{ animationDelay: `${index * 0.15}s` }}
           >
             {icon.icon}
           </Container>
@@ -114,37 +97,26 @@ const AnimatedSparkles = () => (
   </div>
 )
 
-const Sparkles = () => {
-  const randomMove = () => Math.random() * 2 - 1
-  const randomOpacity = () => Math.random()
-  const random = () => Math.random()
+// Pure-CSS twinkle (transform/opacity only => compositor-driven, no JS loop, no layout).
+const SPARKLES = Array.from({ length: 8 }, (_, i) => ({
+  top: `${(i * 37 + 11) % 100}%`,
+  left: `${(i * 53 + 7) % 100}%`,
+  duration: 3 + ((i * 7) % 20) / 10,
+  delay: -((i * 13) % 30) / 10,
+}))
 
+const Sparkles = () => {
+  const stars = useMemo(() => SPARKLES, [])
   return (
     <div className="absolute inset-0">
-      {[...Array(8)].map((_, i) => (
-        <motion.span
+      {stars.map((s, i) => (
+        <span
           key={`star-${i}`}
-          animate={{
-            top: `calc(${random() * 100}% + ${randomMove()}px)`,
-            left: `calc(${random() * 100}% + ${randomMove()}px)`,
-            opacity: randomOpacity(),
-            scale: [1, 1.2, 0],
-          }}
-          transition={{
-            duration: random() * 2 + 3,
-            repeat: Infinity,
-            ease: "linear",
-          }}
+          className="fx-sparkle inline-block bg-black dark:bg-white"
           style={{
-            position: "absolute",
-            top: `${random() * 100}%`,
-            left: `${random() * 100}%`,
-            width: `2px`,
-            height: `2px`,
-            borderRadius: "50%",
-            zIndex: 1,
+            position: "absolute", top: s.top, left: s.left, width: 2, height: 2, borderRadius: "50%", zIndex: 1,
+            ["--d" as any]: `${s.duration}s`, animationDelay: `${s.delay}s`,
           }}
-          className="inline-block bg-black dark:bg-white"
         />
       ))}
     </div>

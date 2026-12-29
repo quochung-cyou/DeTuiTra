@@ -1,4 +1,4 @@
-import { createContext, useState, useContext, ReactNode, useEffect, useCallback } from "react";
+import { createContext, useState, useContext, ReactNode, useEffect, useCallback, useMemo, useRef } from "react";
 import { Fund, Transaction, User } from "@/types";
 import { toast } from "sonner";
 import { 
@@ -13,13 +13,15 @@ import { User as FirebaseUser } from "firebase/auth";
 import {
   createFund as createFirebaseFund,
   getUserFunds,
+  subscribeUserFunds,
   getFundById,
   updateFund as updateFirebaseFund,
   deleteFund as deleteFundService
 } from "@/firebase/fundService";
 import {
-  createTransaction as createFirebaseTransaction,
+  createTransactionOptimistic,
   getFundTransactions,
+  subscribeFundTransactions,
   deleteTransaction
 } from "@/firebase/transactionService";
 import {
@@ -55,6 +57,8 @@ interface AppContextType {
   authInitialized: boolean;
   isLoading: boolean;
   hasInitiallyLoaded: boolean;
+  /** false from selecting a fund until its first transactions snapshot arrives (cache or server) */
+  transactionsLoaded: boolean;
   loadUserFunds: (userId: string) => Promise<void>;
   loadFundTransactions: (fundId: string) => Promise<void>;
   deleteFund: (fundId: string) => Promise<boolean>;
@@ -73,6 +77,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [users, setUsers] = useState<Record<string, User>>({});
   const [hasInitiallyLoaded, setHasInitiallyLoaded] = useState<boolean>(false);
+  const [transactionsLoaded, setTransactionsLoaded] = useState<boolean>(false);
+  // Latest-value refs let callbacks keep a stable identity (no effect loops / needless re-renders)
+  const usersRef = useRef(users);
+  usersRef.current = users;
+  const currentUserIdRef = useRef<string | undefined>(undefined);
+  currentUserIdRef.current = currentUser?.id;
+  const fundsUnsubRef = useRef<(() => void) | null>(null);
+  const extraFundIds = useRef<Set<string>>(new Set());
 
   // Convert Firebase user to our User type
   const convertFirebaseUser = (firebaseUser: FirebaseUser): User => {
@@ -153,44 +165,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Load multiple users by IDs using the centralized batch function
+  // Load multiple users by IDs using the centralized batch function (stable identity; does not touch the global isLoading flag)
   const loadUsers = useCallback(async (userIds: string[]) => {
     if (!userIds || userIds.length === 0) return;
-    
-    // Filter out IDs that are already loaded, invalid, or the current user
-    const uniqueIds = [...new Set(userIds)].filter(id => 
-      id && 
-      id !== currentUser?.id && // Current user is already available
-      !users[id] // Not already loaded
+
+    const uniqueIds = [...new Set(userIds)].filter(id =>
+      id &&
+      id !== currentUserIdRef.current && // Current user is already available
+      !usersRef.current[id] // Not already loaded
     );
-    
     if (uniqueIds.length === 0) return;
-    
+
     try {
-      setIsLoading(true);
-      console.log('AppContext: Loading users via batch:', uniqueIds);
-      
-      // Use the centralized batch function
       const usersMap = await getFirestoreUsersByIds(uniqueIds);
-      
-      // Update users state
       setUsers(prev => {
         const newUsers = { ...prev };
-        usersMap.forEach((user, userId) => {
-          newUsers[userId] = user;
-        });
-        console.log('AppContext: Loaded', usersMap.size, 'users');
+        usersMap.forEach((user, userId) => { newUsers[userId] = user; });
         return newUsers;
       });
     } catch (error) {
       console.error('AppContext: Error loading users:', error);
-    } finally {
-      setIsLoading(false);
     }
-  }, [currentUser?.id, users]);
+  }, []);
 
   // Get user by ID - synchronous, uses preloaded data
-  const getUserById = (id: string): User => {
+  const getUserById = useCallback((id: string): User => {
     // Handle null/undefined IDs
     if (!id) {
       return {
@@ -223,8 +222,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       photoURL: '',
       bankAccount: undefined
     };
-  };
-  
+  }, [currentUser, users]);
+
   // Refresh current user data from Firestore (uses batch getUsersByIds)
   const refreshCurrentUser = async () => {
     if (!currentUser?.id) return;
@@ -236,7 +235,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       
       if (updatedUser) {
         setCurrentUser(updatedUser);
-        sessionStorage.setItem('currentUser', JSON.stringify(updatedUser));
+        localStorage.setItem('currentUser', JSON.stringify(updatedUser));
         console.log('Current user refreshed successfully');
       }
     } catch (error) {
@@ -249,15 +248,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!email) return null;
     
     try {
-      setIsLoading(true);
       // Using the imported function from userService
       return await findUserByEmailFirestore(email);
     } catch (error) {
       console.error('Error finding user by email:', error);
       toast.error('Không thể tìm kiếm người dùng');
       return null;
-    } finally {
-      setIsLoading(false);
     }
   };
   
@@ -300,20 +296,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Prevent duplicates by using a Map with fund IDs as keys
       const uniqueFundsMap = new Map();
       
-      // First add existing funds to the map (if we want to keep them)
-      funds.forEach(fund => uniqueFundsMap.set(fund.id, fund));
-      
-      // Then add/update with the newly fetched funds
-      userFunds.forEach(fund => uniqueFundsMap.set(fund.id, fund));
-      
-      // Convert map back to array
-      const uniqueFunds = Array.from(uniqueFundsMap.values());
-      
-      // Update state with deduplicated funds
-      setFunds(uniqueFunds);
+      setFunds(prev => {
+        // Merge with what we already have (keeps funds added via getFundById)
+        prev.forEach(fund => uniqueFundsMap.set(fund.id, fund));
+        userFunds.forEach(fund => uniqueFundsMap.set(fund.id, fund));
+        return Array.from(uniqueFundsMap.values());
+      });
       setHasInitiallyLoaded(true); // Mark initial load as complete
-      
-      console.log(`Loaded ${userFunds.length} funds, deduplicated to ${uniqueFunds.length}`);
     } catch (error) {
       console.error('Error loading funds:', error);
       toast.error('Không thể tải danh sách quỹ');
@@ -321,7 +310,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [funds]);
+  }, []);
+
+  // Realtime funds subscription: cache-first on relaunch, deltas afterwards
+  const fundsUserRef = useRef<string | null>(null);
+  const restoredUserRef = useRef<User | null>(null);
+  const startFundsSubscription = (userId: string) => {
+    if (fundsUserRef.current === userId && fundsUnsubRef.current) return; // already subscribed for this user
+    fundsUserRef.current = userId;
+    fundsUnsubRef.current?.();
+    fundsUnsubRef.current = subscribeUserFunds(
+      userId,
+      (list) => {
+        setFunds(prev => {
+          const ids = new Set(list.map(f => f.id));
+          const extras = prev.filter(f => !ids.has(f.id) && extraFundIds.current.has(f.id));
+          return extras.length ? [...list, ...extras] : list;
+        });
+        setHasInitiallyLoaded(true);
+      },
+      (error) => {
+        console.error('Error subscribing to funds:', error);
+        toast.error('Không thể tải danh sách quỹ');
+        setHasInitiallyLoaded(true);
+      }
+    );
+  };
 
   // Load transactions for a specific fund
   const loadFundTransactions = async (fundId: string) => {
@@ -418,11 +432,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Create a new transaction using Firebase
+  // Create a new transaction: optimistic UI, rolled back if the server rejects the write
   const createTransaction = async (transaction: Omit<Transaction, "id" | "createdAt">) => {
     try {
-      setIsLoading(true);
-      console.log(transaction);
       // Add date field if not provided
       const transactionWithDate = {
         ...transaction,
@@ -430,27 +442,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Use the utility function to calculate the final splits
         splits: calculateTransactionSplits(transaction)
       };
-      const newTransaction = await createFirebaseTransaction(transactionWithDate);
-      
-      // Update local state
-      setTransactions((prev) => {
-        // Check if transaction already exists to avoid duplicates
-        const exists = prev.some(t => t.id === newTransaction.id);
-        if (exists) {
-          return prev.map(t => t.id === newTransaction.id ? newTransaction : t);
-        } else {
-          return [...prev, newTransaction];
-        }
-      });
-      
-      toast.success("Đã thêm giao dịch mới thành công!");
+      const { transaction: newTransaction, committed } = createTransactionOptimistic(transactionWithDate);
+
+      // Show it right away (no waiting for the network)
+      setTransactions((prev) => prev.some(t => t.id === newTransaction.id) ? prev : [...prev, newTransaction]);
+
+      committed
+        .then(() => toast.success("Đã thêm giao dịch mới thành công!"))
+        .catch((error) => {
+          console.error('Error creating transaction:', error);
+          setTransactions((prev) => prev.filter(t => t.id !== newTransaction.id));
+          toast.error(error instanceof Error ? error.message : "Không thể tạo giao dịch mới");
+        });
       return newTransaction;
     } catch (error) {
       console.error('Error creating transaction:', error);
       const errorMessage = error instanceof Error ? error.message : "Không thể tạo giao dịch mới";
       toast.error(errorMessage);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -528,23 +536,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       console.error('AppContext: Error handling redirect result:', error);
     });
     
-    // Try to restore from sessionStorage to provide immediate UI feedback
-    const cachedUser = sessionStorage.getItem('currentUser');
+    // Try to restore from localStorage to provide immediate UI feedback
+    const cachedUser = localStorage.getItem('currentUser');
     if (cachedUser) {
       try {
         const parsedUser = JSON.parse(cachedUser);
         console.log('AppContext: Restored user from cache:', parsedUser.email);
         setCurrentUser(parsedUser);
+        restoredUserRef.current = parsedUser;
         setIsAuthLoading(false); // Show UI immediately with cached data
         hasRestoredFromCache = true;
         
-        // Load funds for cached user in background
-        loadUserFunds(parsedUser.id).catch(error => {
-          console.error('Error loading cached user funds:', error);
-        });
+        // Funds stream in from the local cache first, then the server
+        startFundsSubscription(parsedUser.id);
       } catch (e) {
         console.warn('AppContext: Invalid cached user data, removing cache');
-        sessionStorage.removeItem('currentUser');
+        localStorage.removeItem('currentUser');
       }
     }
 
@@ -554,43 +561,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAuthInitialized(true); // Mark that Firebase has provided initial state
       
       if (firebaseUser) {
-        // Skip processing if we already have this exact user loaded
-        if (currentUser && currentUser.id === firebaseUser.uid && hasRestoredFromCache) {
-          console.log('AppContext: User already loaded from cache, verifying...');
-          // Just verify the user is still valid, don't reload everything
-          try {
-            await syncUserWithFirestore(firebaseUser);
-            console.log('AppContext: Cached user verified successfully');
-          } catch (error) {
-            console.warn('AppContext: Error verifying cached user:', error);
-          }
+        // Start loading funds immediately, in parallel with the profile sync below (they were sequential before)
+        startFundsSubscription(firebaseUser.uid);
+
+        // A cached profile is already on screen (restored from localStorage): refresh it in the background.
+        const restored = restoredUserRef.current;
+        if (restored && restored.id === firebaseUser.uid) {
           setIsAuthLoading(false);
+          syncUserWithFirestore(firebaseUser)
+            .then((fresh) => {
+              setCurrentUser((prev) => (prev && JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh));
+              localStorage.setItem('currentUser', JSON.stringify(fresh));
+            })
+            .catch((error) => console.warn('AppContext: Error verifying cached user:', error));
           return;
         }
-        
+
+        // Fresh sign-in: show the app NOW with what Firebase Auth already knows (name, email, photo) instead of
+        // blocking on the Firestore profile round trips; the full profile (bank account...) upgrades it when it lands.
+        const basicUser = convertFirebaseUser(firebaseUser);
+        setCurrentUser((prev) => (prev && prev.id === basicUser.id ? prev : basicUser));
+        setIsAuthLoading(false);
         try {
-          console.log('AppContext: Syncing user with Firestore...');
-          // Get complete user data from Firestore (including bankAccount)
           const fullUser = await syncUserWithFirestore(firebaseUser);
           setCurrentUser(fullUser);
-          // Cache the complete user data
-          sessionStorage.setItem('currentUser', JSON.stringify(fullUser));
-          console.log('AppContext: User synced and cached successfully');
-          
-          // Load funds if not already loaded
-          if (!hasRestoredFromCache) {
-            loadUserFunds(fullUser.id).catch(error => {
-              console.error('Error loading user funds:', error);
-            });
-          }
+          localStorage.setItem('currentUser', JSON.stringify(fullUser)); // cache for instant relaunch
         } catch (error) {
           console.error('Error syncing user:', error);
-          // Fallback to basic Firebase user data
-          const basicUser = convertFirebaseUser(firebaseUser);
-          setCurrentUser(basicUser);
-          sessionStorage.setItem('currentUser', JSON.stringify(basicUser));
-        } finally {
-          setIsAuthLoading(false);
+          localStorage.setItem('currentUser', JSON.stringify(basicUser));
         }
       } else {
         console.log('AppContext: User signed out, clearing state');
@@ -599,8 +597,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setFunds([]);
         setTransactions([]);
         setUsers({}); // Clear users cache
+        fundsUnsubRef.current?.();
+        fundsUnsubRef.current = null;
+        fundsUserRef.current = null;
         setHasInitiallyLoaded(false); // Reset initial load state
-        sessionStorage.removeItem('currentUser');
+        localStorage.removeItem('currentUser');
         setIsAuthLoading(false);
       }
     });
@@ -617,33 +618,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Cleanup subscription on unmount
     return () => {
       unsubscribe();
+      fundsUnsubRef.current?.();
       clearTimeout(loadingTimeout);
     };
   }, []);
   
-  // Load transactions when a fund is selected
+  // Transactions of the selected fund: one realtime subscription (initial load + deltas).
+  // Replaces: two effects that both loaded on selection + a 30s interval re-downloading everything.
+  const selectedFundId = selectedFund?.id;
   useEffect(() => {
-    if (selectedFund) {
-      loadFundTransactions(selectedFund.id);
-    }
-  }, [selectedFund]);
-  
-  // Reload transactions periodically to ensure we have the latest data
-  useEffect(() => {
-    if (!selectedFund) return;
-    
-    // Initial load
-    loadFundTransactions(selectedFund.id);
-    
-    // Set up interval to refresh transactions
-    const intervalId = setInterval(() => {
-      if (selectedFund) {
-        loadFundTransactions(selectedFund.id);
+    if (!selectedFundId) return;
+    setTransactions(prev => prev.filter(t => t.fundId === selectedFundId));
+    setTransactionsLoaded(false);
+    return subscribeFundTransactions(
+      selectedFundId,
+      (list) => {
+        setTransactionsLoaded(true);
+        setTransactions(
+          list
+            .map(t => ({
+              ...t,
+              fundId: t.fundId || selectedFundId,
+              paidBy: t.paidBy || '',
+              createdAt: t.createdAt || Date.now(),
+              date: t.date || t.createdAt || Date.now(),
+            }))
+            .sort((a, b) => (b.date || b.createdAt) - (a.date || a.createdAt))
+        );
+      },
+      (error) => {
+        setTransactionsLoaded(true);
+        console.error('Error loading transactions:', error);
+        toast.error('Không thể tải danh sách giao dịch');
       }
-    }, 30000); // Refresh every 30 seconds
-    
-    return () => clearInterval(intervalId);
-  }, [selectedFund?.id]);
+    );
+  }, [selectedFundId]);
 
   // Delete a transaction
   const deleteTransactionById = async (transactionId: string): Promise<boolean> => {
@@ -681,7 +690,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         
         if (!existingFund) {
           // Add to our local state if not already there
-          setFunds(prev => [...prev, fundData]);
+          extraFundIds.current.add(fundId);
+          setFunds(prev => prev.some(f => f.id === fundId) ? prev : [...prev, fundData]);
         }
       }
       
@@ -695,39 +705,58 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
   
+  // Functions are re-created every render; expose stable wrappers that always call the latest version,
+  // so the context value only changes when real state changes (not on every provider render).
+  const latest = useRef<any>({});
+  latest.current = {
+    login, loginWithEmail, registerWithEmail, logout, createFund, updateFund, createTransaction,
+    deleteTransaction: deleteTransactionById, findUserByEmail, addMemberByEmail, refreshCurrentUser,
+    deleteFund, loadFundTransactions, getFundById: fetchFundById,
+  };
+  const stable = useMemo(() => {
+    const w = (k: string) => (...args: any[]) => latest.current[k](...args);
+    return {
+      login: w('login') as AppContextType['login'],
+      loginWithEmail: w('loginWithEmail') as AppContextType['loginWithEmail'],
+      registerWithEmail: w('registerWithEmail') as AppContextType['registerWithEmail'],
+      logout: w('logout') as AppContextType['logout'],
+      createFund: w('createFund') as AppContextType['createFund'],
+      updateFund: w('updateFund') as AppContextType['updateFund'],
+      createTransaction: w('createTransaction') as AppContextType['createTransaction'],
+      deleteTransaction: w('deleteTransaction') as AppContextType['deleteTransaction'],
+      findUserByEmail: w('findUserByEmail') as AppContextType['findUserByEmail'],
+      addMemberByEmail: w('addMemberByEmail') as AppContextType['addMemberByEmail'],
+      refreshCurrentUser: w('refreshCurrentUser') as AppContextType['refreshCurrentUser'],
+      deleteFund: w('deleteFund') as AppContextType['deleteFund'],
+      loadFundTransactions: w('loadFundTransactions') as AppContextType['loadFundTransactions'],
+      getFundById: w('getFundById') as AppContextType['getFundById'],
+    };
+  }, []);
+
+  const calculateBalancesMemo = useCallback(calculateBalances, [transactions]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const value = useMemo<AppContextType>(() => ({
+    currentUser,
+    funds,
+    transactions,
+    selectedFund,
+    setSelectedFund,
+    getUserById,
+    loadUsers,
+    users,
+    calculateBalances: calculateBalancesMemo,
+    isAuthLoading,
+    authInitialized,
+    isLoading,
+    hasInitiallyLoaded,
+    transactionsLoaded,
+    loadUserFunds,
+    ...stable,
+  }), [currentUser, funds, transactions, selectedFund, getUserById, loadUsers, users, calculateBalancesMemo,
+       isAuthLoading, authInitialized, isLoading, hasInitiallyLoaded, transactionsLoaded, loadUserFunds, stable]);
+
   return (
-    <AppContext.Provider
-      value={{
-        currentUser,
-        funds,
-        transactions,
-        selectedFund,
-        login,
-        loginWithEmail,
-        registerWithEmail,
-        logout,
-        setSelectedFund,
-        createFund,
-        updateFund,
-        createTransaction,
-        deleteTransaction: deleteTransactionById,
-        getUserById,
-        loadUsers,
-        users,
-        findUserByEmail,
-        addMemberByEmail,
-        calculateBalances,
-        refreshCurrentUser,
-        deleteFund,
-        isAuthLoading,
-        authInitialized,
-        isLoading,
-        hasInitiallyLoaded,
-        loadUserFunds,
-        loadFundTransactions,
-        getFundById: fetchFundById
-      }}
-    >
+    <AppContext.Provider value={value}>
       {children}
     </AppContext.Provider>
   );
