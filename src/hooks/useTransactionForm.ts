@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { TransactionFormValidator, ValidationError } from "@/services/TransactionFormValidator";
 import { DEFAULT_FORM_VALUES, VALIDATION_DEBOUNCE_MS } from "@/constants/transactionConstants";
 import { sanitizeAmountInput, calculateEvenDistribution, addZerosToAmount } from "@/utils/transactionUtils";
@@ -196,21 +196,6 @@ export const useTransactionForm = ({
     setConvertedAmount(newConvertedAmount);
   }, []);
   
-  // Effect to recalculate splits when convertedAmount changes
-  useEffect(() => {
-    // Skip if we don't have a valid amount or convertedAmount
-    if (!amount || !convertedAmount || !currentUserId || !memberUsers.length) return;
-    
-    // Only recalculate if we have a foreign currency and splits exist
-    if (currency.code !== "VND" && splits.length > 0) {
-      
-      // Recalculate splits based on the new convertedAmount
-      const memberIds = memberUsers.map(user => user.id);
-      const newSplits = calculateEvenDistribution(convertedAmount, memberIds, currentUserId);
-      setSplits(newSplits);
-    }
-  }, [convertedAmount, currency.code, amount, currentUserId, memberUsers, splits.length]);
-
   // Reset form to default values
   const resetForm = useCallback(() => {
     setDescription(DEFAULT_FORM_VALUES.description);

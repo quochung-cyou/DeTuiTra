@@ -22,7 +22,7 @@ import { DescriptionInput } from "./DescriptionInput/index";
 import { CategoryPicker } from "./CategoryPicker";
 import { guessCategory } from "@/utils/categories";
 import { AmountInput } from "./AmountInput/index";
-import { SplitSection } from "./SplitSection/index";
+import { SplitModeSwitch, SplitSection, type SplitMode } from "./SplitSection/index";
 import { AIReasoningSection } from "./AIReasoningSection";
 import { FormActionButtons } from "./FormActionButtons";
 
@@ -65,6 +65,9 @@ export function CreateTransactionSheet({
   onOpenChange,
 }: CreateTransactionSheetProps) {
   const { currentUser, getUserById, createTransaction } = useApp();
+  // even: type the total, untick who is not in. custom: type each person's amount, the total is the sum.
+  const startMode: SplitMode = initialData?.splits?.some((x) => x.amount !== 0) ? "custom" : "even";
+  const [splitMode, setSplitMode] = useState<SplitMode>(startMode);
 
   // Get user objects for fund members
   const memberUsers = useMemo(() => {
@@ -127,6 +130,7 @@ export function CreateTransactionSheet({
       });
       
       setSplits(newSplits);
+      setSplitMode("custom"); // AI gives per-person amounts
       
       // Update the reasoning field in the initialData object if possible
       if (initialData) {
@@ -267,8 +271,29 @@ export function CreateTransactionSheet({
     
     // Reset the form
     resetForm();
+    setSplitMode("even");
     setCategory(undefined);
   };
+
+  const changeSplitMode = (mode: SplitMode) => {
+    setSplitMode(mode);
+    // custom amounts are always in VND; drop a foreign currency chosen in even mode
+    if (mode === "custom" && formData.currency?.code !== "VND") handleCurrencyChange({ code: "VND", name: "Vietnamese Dong", symbol: "₫", flag: "🇻🇳" }, null);
+  };
+
+  const splitSection = (
+    <SplitSection
+      mode={splitMode}
+      memberUsers={memberUsers}
+      splits={formData.splits}
+      amount={formData.amount}
+      currentUserId={currentUser?.id}
+      currency={formData.currency}
+      convertedAmount={formData.convertedAmount}
+      replaceSplits={setSplits}
+      setAmount={setAmount}
+    />
+  );
 
   // Using formatCurrency from transactionUtils
 
@@ -292,15 +317,23 @@ export function CreateTransactionSheet({
               onDismiss={() => setShowValidation(false)} 
             />
             
-            {/* @ts-ignore - TypeScript is having issues with the props */}
-            <AmountInput 
-              amount={formData.amount} 
-              handleAmountChange={handleAmountChange} 
-              setPresetAmount={setPresetAmount} 
-              addZeros={addZeros}
-              onCurrencyChange={onCurrencyChangeHandler}
-            />
-            
+            <SplitModeSwitch value={splitMode} onChange={changeSplitMode} />
+
+            {splitMode === "even" && (
+              <>
+                {/* @ts-ignore - TypeScript is having issues with the props */}
+                <AmountInput
+                  amount={formData.amount}
+                  handleAmountChange={handleAmountChange}
+                  setPresetAmount={setPresetAmount}
+                  addZeros={addZeros}
+                  onCurrencyChange={onCurrencyChangeHandler}
+                />
+              </>
+            )}
+
+            {splitMode === "custom" && splitSection}
+
             {/* @ts-ignore - TypeScript is having issues with the props */}
             <DescriptionInput 
               description={formData.description} 
@@ -310,17 +343,8 @@ export function CreateTransactionSheet({
             
             <CategoryPicker value={category} onChange={setCategory} suggested={suggestedCategory} />
 
-            <SplitSection 
-              memberUsers={memberUsers}
-              splits={formData.splits}
-              amount={formData.amount}
-              distributeEvenly={distributeEvenly}
-              handleUpdateSplit={handleUpdateSplit}
-              currentUserId={currentUser?.id}
-              currency={formData.currency}
-              convertedAmount={formData.convertedAmount}
-            />
-            
+            {splitMode === "even" && splitSection}
+
             <AIReasoningSection 
               reasoning={initialData?.reasoning}
               aiPrompt={initialData?.aiPrompt}

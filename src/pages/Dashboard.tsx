@@ -42,8 +42,13 @@ export default function Dashboard() {
   const peopleCount = useMemo(() => new Set(funds.flatMap((f) => f.members || [])).size, [funds]);
   const filteredFunds = useMemo(() => {
     const q = searchTerm.toLowerCase();
-    return funds.filter((f) => f.name.toLowerCase().includes(q) || f.description.toLowerCase().includes(q));
-  }, [funds, searchTerm]);
+    // most recently active first: latest transaction, else the fund's own last update / creation
+    const lastAt = new Map((overview?.funds ?? []).map((x) => [x.fund.id, x.lastAt ?? 0]));
+    const activity = (f: (typeof funds)[number]) => Math.max(lastAt.get(f.id) ?? 0, f.updatedAt ?? f.createdAt ?? 0);
+    return funds
+      .filter((f) => f.name.toLowerCase().includes(q) || f.description.toLowerCase().includes(q))
+      .sort((x, y) => activity(y) - activity(x));
+  }, [funds, searchTerm, overview]);
 
   // Skeleton only while there is nothing to show yet; background refreshes never replace visible content.
   if (!hasInitiallyLoaded) return <DashboardSkeleton />;
