@@ -40,7 +40,7 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<R
   const choose = (user: User) => {
     setSelectedUser(user);
     const best = suggestReturnAmounts(myBalance, balanceOf(user.id), user.displayName)[0];
-    if (best && !amount) setAmount(String(best.amount));
+    if (best?.best && !amount) setAmount(String(best.amount));
   };
 
   const handleSubmit = async () => {

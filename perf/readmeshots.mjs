@@ -26,7 +26,7 @@ await shot('07-add-custom');
 await form.getByText('Kết quả').first().scrollIntoViewIfNeeded(); await shot('08-add-custom-result');
 await page.keyboard.press('Escape'); await page.waitForTimeout(500);
 await page.getByRole('button', { name: /Trả tiền/ }).first().tap(); await page.waitForTimeout(600);
-await page.getByRole('button', { name: /^Lan/ }).first().tap(); await shot('09-return-money');
+await page.getByRole('button', { name: /Lan\s+Đang nợ/ }).first().tap(); await shot('09-return-money');
 await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 await page.goto(BASE + '/dashboard'); await page.waitForTimeout(1500);
 await page.getByRole('button', { name: 'Tài khoản' }).first().tap(); await shot('10-profile');
