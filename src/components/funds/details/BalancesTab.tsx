@@ -3,10 +3,9 @@ import { formatVND } from "@/components/app";
 import { PersonalTransactionList } from "@/components/transactions/PersonalTransactionList";
 import { useApp } from "@/context/AppContext";
 import { useShortNames } from "@/hooks/useShortNames";
-import { ArrowRight, BellRing } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { reminderMessage, suggestSettlements } from "@/utils/settlements";
+import { suggestSettlements } from "@/utils/settlements";
 import type { Fund } from "@/types";
 import type { DateRange } from "./TransactionFilters";
 
@@ -25,14 +24,6 @@ export function BalancesTab({ fund, balances, query, range }: Props) {
   const transfers = suggestSettlements(rows);
   const name = useShortNames(rows.map((r) => r.userId));
 
-  const remind = async (to: string, amount: number) => {
-    const text = reminderMessage(getUserById(to)?.displayName ?? "bạn", fund.name, amount);
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); toast.success("Đã sao chép lời nhắc, dán vào chat nhé"); }
-    } catch (e) { if ((e as Error).name !== "AbortError") toast.error("Không chia sẻ được lời nhắc"); }
-  };
-
   return (
     <div className="space-y-6">
       <section>
@@ -47,11 +38,6 @@ export function BalancesTab({ fund, balances, query, range }: Props) {
                 <span className="min-w-0 break-words">{name(t.to)}</span>
               </span>
               <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold num">{formatVND(t.amount)}</span>
-              {t.to === currentUser?.id && (
-                <button type="button" onClick={() => remind(t.from, t.amount)} aria-label={`Nhắc ${name(t.from)} trả tiền`} className="press ml-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/70 text-foreground">
-                  <BellRing className="h-4 w-4" />
-                </button>
-              )}
             </li>
           ))}
         </ul>

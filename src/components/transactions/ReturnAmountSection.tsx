@@ -8,17 +8,21 @@ const PRESETS: [number, string][] = [[10000, "10K"], [50000, "50K"], [100000, "1
 export interface Suggestion { key: string; label: string; amount: number; best?: boolean }
 
 /**
- * Suggested amounts from the balances: what I owe, what they are owed, and the amount that settles both.
- * Only positive, non-zero amounts are suggested.
+ * Suggested amounts from the balances: the amount that settles both (when I owe and they are owed),
+ * then my balance and theirs, each labelled by who owes / is owed. Zero balances are skipped.
  */
 export function suggestReturnAmounts(myBalance: number, theirBalance: number, theirName: string): Suggestion[] {
-  const myDebt = myBalance < 0 ? Math.round(-myBalance) : 0;
-  const theirCredit = theirBalance > 0 ? Math.round(theirBalance) : 0;
+  const mine = Math.round(Math.abs(myBalance));
+  const theirs = Math.round(Math.abs(theirBalance));
+  const myDebt = myBalance < 0 ? mine : 0;
+  const theirCredit = theirBalance > 0 ? theirs : 0;
   const settle = myDebt && theirCredit ? Math.min(myDebt, theirCredit) : 0;
   const out: Suggestion[] = [];
-  if (settle) out.push({ key: "settle", label: `Vừa đủ cân bằng`, amount: settle, best: true });
-  if (myDebt && myDebt !== settle) out.push({ key: "mine", label: "Bạn đang nợ", amount: myDebt });
-  if (theirCredit && theirCredit !== settle) out.push({ key: "theirs", label: `${theirName} cần nhận`, amount: theirCredit });
+  if (settle) out.push({ key: "settle", label: "Vừa đủ cân bằng", amount: settle, best: true });
+  // both balances are offered whatever their sign: "you owe / are owed" and "they owe / are owed"
+  const add = (key: string, label: string, amount: number) => { if (amount && !out.some((o) => o.amount === amount && o.key !== key)) out.push({ key, label, amount }); };
+  add("mine", myBalance < 0 ? "Bạn đang nợ" : "Bạn được nhận", mine);
+  add("theirs", theirBalance < 0 ? `${theirName} đang nợ` : `${theirName} được nhận`, theirs);
   return out;
 }
 
