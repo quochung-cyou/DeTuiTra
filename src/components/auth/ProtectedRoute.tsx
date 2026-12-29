@@ -28,29 +28,21 @@ export function ProtectedRoute() {
     }
   }, [location.pathname]);
 
-  console.log('ProtectedRoute: Auth state -', { 
-    currentUser: currentUser?.email || 'none', 
-    isAuthLoading, 
-    authInitialized 
-  });
 
   // If Firebase hasn't initialized yet, or we're explicitly loading, show skeleton
   if (!authInitialized || isAuthLoading) {
-    console.log('ProtectedRoute: Showing skeleton - auth not ready');
-    return <DashboardSkeleton />;
+    return <DashboardSkeleton framed />;
   }
 
   // If auth is initialized and we have no user, show login
   if (authInitialized && !currentUser) {
-    console.log('ProtectedRoute: Showing login - no authenticated user');
     return (
-      <Suspense fallback={<DashboardSkeleton />}>
+      <Suspense fallback={<DashboardSkeleton framed />}>
         <LoginPage noRedirect />
       </Suspense>
     );
   }
 
   // User is authenticated, render the requested route
-  console.log('ProtectedRoute: User authenticated, rendering protected route');
   return <Outlet />;
 }

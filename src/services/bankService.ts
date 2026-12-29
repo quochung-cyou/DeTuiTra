@@ -27,13 +27,13 @@ export const fetchVietnameseBanks = async (): Promise<Bank[]> => {
     const response = await fetch('https://api.vietqr.io/v2/banks');
     
     if (!response.ok) {
-      throw new Error(`Failed to fetch banks: ${response.statusText}`);
+      throw new Error(`Không tải được danh sách ngân hàng: ${response.statusText}`);
     }
     
     const data: BankApiResponse = await response.json();
     
     if (data.code !== '00') {
-      throw new Error(`API error: ${data.desc}`);
+      throw new Error(`Lỗi dịch vụ ngân hàng: ${data.desc}`);
     }
     
     // Cache the results

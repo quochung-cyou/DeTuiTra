@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, cloneElement } from "react";
 import { Fund, Split } from "@/types";
 import { Button } from "@/components/ui/button";
 import { SparklesIcon, Loader2Icon } from "lucide-react";
@@ -23,12 +23,15 @@ interface AiTransactionButtonProps {
   fund: Fund;
   variant?: "default" | "outline" | "magical";
   className?: string;
+  /** Custom trigger (replaces the default purple button) */
+  trigger?: React.ReactElement;
 }
 
 export function AiTransactionButton({
   fund,
   variant = "magical",
   className = "",
+  trigger,
 }: AiTransactionButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -120,7 +123,6 @@ export function AiTransactionButton({
     setProcessing(true);
 
     try {
-      console.log("Processing AI prompt:", currentInput);
       
       // Step 3: Call the AI service
       const result = await parseTransactionWithLLM(
@@ -131,7 +133,6 @@ export function AiTransactionButton({
         selectedModelId // Pass selected model ID
       );
 
-      console.log("AI result received:", result);
 
       // Save the prompt to local storage
       saveAIPrompt(currentInput, fund, result.desc);
@@ -194,7 +195,6 @@ export function AiTransactionButton({
         return { userId: memberId, amount };
       });
 
-      console.log("Processed splits:", processedSplits);
       
       // Return a clean processed transaction data object
       return {
@@ -239,14 +239,12 @@ export function AiTransactionButton({
   useEffect(() => {
     // Only act when we have a response and the sheet isn't already open
     if (response && !openTransactionSheet && !processing) {
-      console.log("Effect: Response exists but sheet not open - opening sheet");
       // Open the transaction sheet when response state is set
       setOpenTransactionSheet(true);
     }
     
     // If we don't have a response but the sheet is open, close it (prevents ghost reopening)
     if (!response && openTransactionSheet && !processing) {
-      console.log("Effect: No response but sheet open - closing sheet");
       setOpenTransactionSheet(false);
     }
   }, [response, openTransactionSheet, processing]);
@@ -267,26 +265,19 @@ export function AiTransactionButton({
       hasResponse: !!response,
       processing
     };
-    console.log("State snapshot:", states);
   }, [isOpen, openTransactionSheet, response, processing]);
 
   return (
     <>
       {/* AI Assistant Button */}
-      <Button
-        variant={variant === "magical" ? "default" : variant}
-        className={cn(
-          "flex items-center gap-1", 
-          variant === "magical" 
-            ? "bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300 border-0"
-            : "bg-violet-600 hover:bg-violet-700 text-white",
-          className
-        )}
-        onClick={() => setIsOpen(true)}
-      >
-        <SparklesIcon className="h-4 w-4" />
-        <span>Trợ lý AI</span>
-      </Button>
+      {trigger ? (
+        cloneElement(trigger, { onClick: () => setIsOpen(true) })
+      ) : (
+        <Button variant="soft" className={className} onClick={() => setIsOpen(true)}>
+          <SparklesIcon />
+          <span>Trợ lý AI</span>
+        </Button>
+      )}
 
       {/* AI Assistant Dialog */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -479,24 +470,21 @@ export function AiTransactionButton({
         } : undefined}
         openSheet={openTransactionSheet}
         onOpenChange={(open) => {
-          console.log("Transaction sheet onOpenChange:", open);
           
           // Always update internal state first to avoid re-renders triggering unwanted side effects
           setOpenTransactionSheet(open);
           
           if (!open) {
-            console.log("Transaction sheet is closing - cleaning up state");
             // Immediate cleanup of response state to prevent sheet from reopening
             setResponse(null);
             // Clear the prompt as well
             setCurrentPrompt("");
           } else {
             // Sheet is being opened
-            console.log("Sheet opened with response data:", response ? "exists" : "null");
           }
         }}
       >
-        <button ref={transactionSheetRef} className="hidden">Open Sheet</button>
+        <button ref={transactionSheetRef} className="hidden">Mở</button>
       </CreateTransactionSheet>
     </>
   );

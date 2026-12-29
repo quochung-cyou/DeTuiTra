@@ -1,26 +1,23 @@
-import React from 'react';
+const Block = ({ className }: { className: string }) => <div className={`animate-pulse bg-foreground/[0.07] ${className}`} />;
 
-/**
- * Smooth fade loading component for the dashboard and other pages
- * Shows a gentle fade animation while content is loading
- */
-export function DashboardSkeleton() {
+/** Mirrors the Home layout (greeting, hero, fund rows) so nothing shifts when real content arrives. */
+/** `framed` adds the page padding for use outside AppLayout (auth check / route chunk loading). */
+export function DashboardSkeleton({ framed = false }: { framed?: boolean }) {
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="relative">
-        {/* Main loading circle */}
-        <div className="w-12 h-12 rounded-full border-4 border-blue-100 border-t-blue-500 animate-spin"></div>
-        
-        {/* Pulsing backdrop */}
-        <div className="absolute inset-0 w-12 h-12 rounded-full bg-blue-50 animate-pulse opacity-30"></div>
-        
-        {/* Smooth fade overlay */}
-        <div className="absolute -inset-8 rounded-full bg-gradient-to-r from-transparent via-blue-50/20 to-transparent animate-ping opacity-20"></div>
+    <div className={framed ? "mx-auto w-full max-w-5xl px-4 pt-4 md:px-6 md:pt-8" : undefined} aria-busy="true" aria-label="Đang tải">
+      <div className="mb-6 flex items-center justify-between md:mb-8">
+        <div className="space-y-2">
+          <Block className="h-3.5 w-20 rounded-full" />
+          <Block className="h-8 w-40 rounded-xl" />
+        </div>
+        <Block className="h-11 w-11 rounded-full md:hidden" />
       </div>
-      
-      {/* Optional loading text */}
-      <div className="absolute mt-20 text-sm text-muted-foreground animate-pulse">
-        Đang tải...
+      <Block className="mb-8 h-[188px] rounded-[28px]" />
+      <Block className="mb-4 h-6 w-32 rounded-lg" />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {[0, 1, 2].map((i) => (
+          <Block key={i} className="h-[104px] rounded-3xl" />
+        ))}
       </div>
     </div>
   );

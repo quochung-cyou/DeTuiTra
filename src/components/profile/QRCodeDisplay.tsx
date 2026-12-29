@@ -53,7 +53,7 @@ export function QRCodeDisplay({ user, amount, description, isOpen, onClose }: Re
     setIsDownloading(true);
     try {
       const response = await fetch(qrUrl);
-      if (!response.ok) throw new Error('Failed to fetch QR code');
+      if (!response.ok) throw new Error('Không tải được mã QR');
       
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -96,7 +96,7 @@ export function QRCodeDisplay({ user, amount, description, isOpen, onClose }: Re
               )}
               <img
                 src={qrUrl}
-                alt="QR Code"
+                alt="Mã QR"
                 className="max-w-full h-auto"
                 onLoad={() => setIsLoading(false)}
                 onError={(e) => {

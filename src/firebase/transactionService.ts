@@ -294,3 +294,14 @@ export const getUserTransactions = async (userId: string): Promise<Transaction[]
     throw error;
   }
 };
+
+/**
+ * One-shot read of every transaction in several funds (home overview). Firestore `in` accepts up to 30 values;
+ * chunks run in parallel. Served from the persistent cache when offline.
+ */
+export const getTransactionsForFunds = async (fundIds: string[]): Promise<Transaction[]> => {
+  const chunks: string[][] = [];
+  for (let i = 0; i < fundIds.length; i += 10) chunks.push(fundIds.slice(i, i + 10));
+  const snaps = await Promise.all(chunks.map((ids) => getDocs(query(transactionsRef, where('fundId', 'in', ids)))));
+  return snaps.flatMap((s) => s.docs.map(mapTransactionDoc));
+};

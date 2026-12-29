@@ -19,6 +19,10 @@ export default {
       },
     },
     extend: {
+      screens: {
+        /** landscape phones: very little vertical room */
+        short: { raw: "(max-height: 500px)" },
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -63,6 +67,15 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))"
         },
+        success: "hsl(var(--success))",
+        tint: {
+          yellow: "hsl(var(--tint-yellow))",
+          green: "hsl(var(--tint-green))",
+          pink: "hsl(var(--tint-pink))",
+          blue: "hsl(var(--tint-blue))",
+          violet: "hsl(var(--tint-violet))",
+          peach: "hsl(var(--tint-peach))",
+        },
         blue: {
           DEFAULT: "#0A84FF",
           50: "#e6f2ff",
@@ -79,8 +92,15 @@ export default {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)"
+        md: "calc(var(--radius) - 4px)",
+        sm: "calc(var(--radius) - 8px)",
+        xl: "calc(var(--radius) + 4px)",
+        "2xl": "calc(var(--radius) + 8px)",
+        "3xl": "calc(var(--radius) + 12px)"
+      },
+      boxShadow: {
+        soft: "0 1px 2px rgba(30,20,0,.04), 0 8px 24px -12px rgba(30,20,0,.10)",
+        float: "0 10px 30px -10px rgba(30,20,0,.25), 0 2px 6px rgba(30,20,0,.06)"
       },
       keyframes: {
         "accordion-down": {

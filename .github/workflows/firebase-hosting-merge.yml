@@ -40,6 +40,9 @@ jobs:
           # Optional AI keys can be added manually if needed after deployment
           # These aren't needed for the core application functionality
       
+      - name: Unit tests
+        run: npm test
+
       - name: Build project
         run: npm run build
       

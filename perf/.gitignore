@@ -7,3 +7,13 @@ dist-*/
 emu.log
 *.log
 probe.png
+ref*.mp4,ref1.png,refs/
+ref*.mp4
+ref1.png
+refs/
+ref*.mp4
+ref1.png
+refs/
+shots/
+dev.log
+*.out

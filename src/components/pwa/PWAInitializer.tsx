@@ -23,7 +23,6 @@ export function PWAInitializer({
         const registration = await registerServiceWorker();
         
         if (registration) {
-          console.log('PWA initialized successfully');
         }
         
         setIsInitialized(true);

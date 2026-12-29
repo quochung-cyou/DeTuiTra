@@ -74,7 +74,6 @@ export const useTransactionSheet = ({
     
     // Only update internal state if it differs from the prop
     if (openSheet !== isOpen) {
-      console.log("openSheet prop changed to:", openSheet, "(was:", isOpen, ")");
       setIsOpen(openSheet || false);
       
       // Refresh fund data when sheet is opened
@@ -86,7 +85,6 @@ export const useTransactionSheet = ({
   
   // Core handler for sheet open state changes
   const handleSheetOpenChange = useCallback((open: boolean) => {
-    console.log("Sheet open state changing to:", open);
     
     // Set flag to prevent circular updates
     isHandlingOpenChangeRef.current = true;
@@ -95,7 +93,6 @@ export const useTransactionSheet = ({
       // Critical fix: Always notify parent first before changing local state
       // This ensures proper synchronization between parent and child components
       if (onOpenChange) {
-        console.log("Notifying parent of sheet state change to:", open);
         onOpenChange(open);
       }
       
@@ -123,7 +120,6 @@ export const useTransactionSheet = ({
   useEffect(() => {
     // Only run when sheet transitions from closed to open
     if (isOpen && !hasInitializedRef.current) {
-      console.log("Sheet opened for the first time, initializing form");
       
       // Reset form before applying initial data
       resetForm();
@@ -131,7 +127,6 @@ export const useTransactionSheet = ({
       // Apply initial data if available
       if (initialData) {
         initializeForm(initialData);
-        console.log("Initial data applied:", initialData);
       }
       
       // Mark as initialized to prevent further resets
@@ -142,7 +137,6 @@ export const useTransactionSheet = ({
   // Effect to handle sheet closing logic
   useEffect(() => {
     if (isClosing) {
-      console.log("Effect: Sheet is closing, resetting form");
       // Reset form when closing
       resetForm();
       // Reset the flag
@@ -165,7 +159,6 @@ export const useTransactionSheet = ({
     // Only update if initialData has genuinely changed from what we've seen before
     // AND we're not in the middle of editing (which would cause data loss)
     if (currentDataId !== initialDataIdRef.current && currentDataId !== "") {
-      console.log("initialData changed significantly, updating form");
       
       // Store the current data ID first to prevent loops
       initialDataIdRef.current = currentDataId;

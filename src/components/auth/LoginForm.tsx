@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useNavigate, useLocation } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
 import { Separator } from "@/components/ui/separator";
@@ -39,91 +37,61 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="w-full max-w-md mx-auto">
-      <CardHeader>
-        <CardTitle className="text-2xl">
-          {isRegister ? "Đăng ký tài khoản" : "Đăng nhập"}
-        </CardTitle>
-        <CardDescription>
-          {isRegister 
-            ? "Tạo tài khoản mới để bắt đầu quản lý quỹ" 
-            : "Đăng nhập vào tài khoản của bạn để tiếp tục"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input 
-              id="email" 
-              type="email" 
-              placeholder="name@example.com" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              disabled={isAuthLoading}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Mật khẩu</Label>
-            <Input 
-              id="password" 
-              type="password" 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              disabled={isAuthLoading}
-            />
-          </div>
-          <Button 
-            type="submit" 
-            className="w-full" 
-            disabled={isAuthLoading}
-          >
-            {isAuthLoading 
-              ? (isRegister ? "Đang đăng ký..." : "Đang đăng nhập...") 
-              : (isRegister ? "Đăng ký" : "Đăng nhập")}
-          </Button>
-        </form>
+    <div className="w-full">
+      <h2 className="text-[28px] font-semibold leading-tight">{isRegister ? "Tạo tài khoản" : "Chào mừng trở lại"}</h2>
+      <p className="mt-1.5 text-muted-foreground">
+        {isRegister ? "Chỉ mất vài giây để bắt đầu chia tiền cùng nhóm." : "Đăng nhập để xem các quỹ của bạn."}
+      </p>
 
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <Separator className="w-full" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">
-              Hoặc tiếp tục với
-            </span>
-          </div>
-        </div>
+      <form onSubmit={handleSubmit} className="mt-8 space-y-3">
+        <Input
+          id="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="Email"
+          aria-label="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          disabled={isAuthLoading}
+        />
+        <Input
+          id="password"
+          type="password"
+          autoComplete={isRegister ? "new-password" : "current-password"}
+          placeholder="Mật khẩu"
+          aria-label="Mật khẩu"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          disabled={isAuthLoading}
+        />
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={isAuthLoading}>
+          {isAuthLoading ? (isRegister ? "Đang đăng ký..." : "Đang đăng nhập...") : isRegister ? "Đăng ký" : "Đăng nhập"}
+        </Button>
+      </form>
 
-        <Button 
-          onClick={handleGoogleLogin} 
-          className="w-full flex items-center justify-center gap-2" 
-          variant="outline"
-          disabled={isAuthLoading}
-        >
-          <FcGoogle className="h-5 w-5" />
-          Đăng nhập với Google
-        </Button>
-      </CardContent>
-      <CardFooter className="flex flex-col space-y-2">
-        <Button 
-          variant="link" 
-          className="px-0 font-normal" 
-          onClick={() => setIsRegister(!isRegister)}
-          disabled={isAuthLoading}
-        >
-          {isRegister 
-            ? "Đã có tài khoản? Đăng nhập ngay" 
-            : "Chưa có tài khoản? Đăng ký tại đây"}
-        </Button>
-        <p className="text-xs text-center text-muted-foreground">
-          {isRegister 
-            ? "Bằng cách đăng ký, bạn đồng ý với các điều khoản của chúng tôi" 
-            : "Sử dụng tài khoản của bạn để truy cập hệ thống"}
-        </p>
-      </CardFooter>
-    </Card>
+      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+        <Separator className="flex-1" />
+        <span>hoặc</span>
+        <Separator className="flex-1" />
+      </div>
+
+      <Button onClick={handleGoogleLogin} size="lg" variant="outline" className="w-full gap-3 text-base font-medium" disabled={isAuthLoading}>
+        <FcGoogle className="!h-5 !w-5" />
+        Tiếp tục với Google
+      </Button>
+
+      <button
+        type="button"
+        className="press mt-6 w-full text-center text-[15px] text-muted-foreground"
+        onClick={() => setIsRegister(!isRegister)}
+        disabled={isAuthLoading}
+      >
+        {isRegister ? "Đã có tài khoản? " : "Chưa có tài khoản? "}
+        <span className="font-medium text-primary">{isRegister ? "Đăng nhập" : "Đăng ký"}</span>
+      </button>
+    </div>
   );
 }

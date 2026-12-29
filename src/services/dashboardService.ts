@@ -40,7 +40,6 @@ export const useDashboard = (currentUser: User | null) => {
         error: null
       }));
       
-      console.log(`Dashboard: Loaded ${userFunds.length} funds, deduplicated to ${uniqueFunds.length}`);
     } catch (error) {
       console.error('Dashboard: Error loading funds:', error);
       const errorMessage = 'Không thể tải danh sách quỹ';

@@ -68,10 +68,31 @@ service cloud.firestore {
                      request.auth.uid in resource.data.members &&
                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aiUsageStats', 'updatedAt']);
       
+      // A person invited by e-mail (invites/{their e-mail}) may add THEMSELVES to that fund, and nothing else
+      allow update: if isAuthenticated() && request.auth.token.email != null &&
+                     exists(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())) &&
+                     fundId in get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.fundIds &&
+                     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt']) &&
+                     request.resource.data.members.hasAll(resource.data.members) &&
+                     request.auth.uid in request.resource.data.members &&
+                     request.resource.data.members.size() == resource.data.members.size() + 1;
+
       // Only the creator can delete a fund
       allow delete: if isFundCreator(fundId);
     }
     
+    // Pending e-mail invitations, keyed by the invitee's lower-cased e-mail.
+    // Anyone signed in can invite (add fund ids, never drop others'); only the invitee can read or clear it.
+    match /invites/{emailKey} {
+      allow read, delete: if isAuthenticated() && request.auth.token.email != null &&
+                           request.auth.token.email.lower() == emailKey;
+      allow create: if isAuthenticated() && request.resource.data.invitedBy == request.auth.uid &&
+                     request.resource.data.email == emailKey;
+      allow update: if isAuthenticated() && request.resource.data.invitedBy == request.auth.uid &&
+                     request.resource.data.email == emailKey &&
+                     request.resource.data.fundIds.hasAll(resource.data.fundIds);
+    }
+
     // Transactions collection rules
     match /transactions/{transactionId} {
       // Any authenticated user can read transactions

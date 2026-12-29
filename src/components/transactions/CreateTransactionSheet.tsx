@@ -19,6 +19,8 @@ import { useTransactionSheet } from "@/hooks/useTransactionSheet";
 import { TransactionSheetHeader } from "./TransactionSheetHeader";
 import { ValidationErrorsDisplay } from "./ValidationErrorsDisplay";
 import { DescriptionInput } from "./DescriptionInput/index";
+import { CategoryPicker } from "./CategoryPicker";
+import { guessCategory } from "@/utils/categories";
 import { AmountInput } from "./AmountInput/index";
 import { SplitSection } from "./SplitSection/index";
 import { AIReasoningSection } from "./AIReasoningSection";
@@ -164,10 +166,11 @@ export function CreateTransactionSheet({
   // References to prevent circular updates
   const descriptionInputRef = useRef<HTMLInputElement>(null);
   const [showDescriptionPresets, setShowDescriptionPresets] = useState(false);
+  const [category, setCategory] = useState<string | undefined>();
+  const suggestedCategory = useMemo(() => guessCategory(formData.description), [formData.description]);
 
   // Debug effect to log state changes
   useEffect(() => {
-    console.log("Sheet state updated - isOpen:", open);
   }, [open]);
   
   // Sheet closing is now handled by useTransactionSheet hook
@@ -197,7 +200,6 @@ export function CreateTransactionSheet({
   
   // Handle currency change from AmountInput
   const onCurrencyChangeHandler = (currency: Currency, convertedAmount: number | null) => {
-    console.log("Currency changed to:", currency.code, "with converted amount:", convertedAmount);
     // Use the handleCurrencyChange function from useTransactionForm
     handleCurrencyChange(currency, convertedAmount);
   };
@@ -249,6 +251,7 @@ export function CreateTransactionSheet({
     createTransaction({
       fundId: fund.id,
       description: finalDescription,
+      category: category ?? suggestedCategory,
       amount: finalAmount,
       paidBy: currentUser.id,
       splits: formData.splits,
@@ -264,6 +267,7 @@ export function CreateTransactionSheet({
     
     // Reset the form
     resetForm();
+    setCategory(undefined);
   };
 
   // Using formatCurrency from transactionUtils
@@ -295,6 +299,8 @@ export function CreateTransactionSheet({
               validateForm={validateForm} 
             />
             
+            <CategoryPicker value={category} onChange={setCategory} suggested={suggestedCategory} />
+
             {/* @ts-ignore - TypeScript is having issues with the props */}
             <AmountInput 
               amount={formData.amount} 

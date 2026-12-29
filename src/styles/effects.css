@@ -1,0 +1,45 @@
+/* Compositor-only decorative animations (transform/opacity) used by the animated feature card. */
+@keyframes icon-bob {
+  0%, 45%, 100% { transform: translateY(0) scale(1); }
+  22% { transform: translateY(-4px) scale(1.1); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0); }
+  50% { opacity: 0.9; transform: scale(1.2); }
+}
+
+.fx-bob {
+  animation: icon-bob 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fx-sparkle {
+  animation: sparkle var(--d, 4s) linear infinite;
+}
+
+/* Wordmark: letters rise in one after another (set --i per letter) */
+@keyframes letter-in {
+  from { opacity: 0; transform: translateY(0.45em) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+.letter-in {
+  display: inline-block;
+  opacity: 0;
+  animation: letter-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 120ms);
+}
+
+/* Bottom sheet that slides up into place (login) */
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 1; transform: none; }
+}
+.sheet-up {
+  animation: sheet-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-bob, .fx-sparkle, .sheet-up { animation: none; }
+  .letter-in { animation: none; opacity: 1; }
+}

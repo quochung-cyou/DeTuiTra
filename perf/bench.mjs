@@ -61,9 +61,9 @@ const r = (n, d = 1) => (Number.isFinite(n) ? Math.round(n * 10 ** d) / 10 ** d 
 const proxy = async (p = '') => (await fetch(PROXY + '/' + p)).json();
 
 const READY = {
-  dashboard: `[...document.querySelectorAll('button')].filter(b=>b.textContent.includes('Xem chi tiết')).length===6 && !document.querySelector('div.animate-pulse')`,
+  dashboard: `document.querySelectorAll('[data-fund-card]').length===6 && !document.querySelector('div.animate-pulse')`,
   fund: `!document.querySelector('div.animate-pulse') && [...document.querySelectorAll('button')].some(b=>b.textContent.includes('Thêm giao dịch'))`,
-  txFirstRow: `document.querySelectorAll('.mb-3.rounded-lg.p-4').length>=1`,
+  txFirstRow: `document.querySelectorAll('[role=button][aria-expanded]').length>=1`,
 };
 
 // close pages gracefully (navigate away so Firestore's channels end cleanly) before disposing a context
@@ -152,12 +152,11 @@ async function runSession(browser, i) {
   if (!out.loginToDashboard.readyMs) throw new Error('dashboard never became ready; errors: ' + page._errors.join(' | '));
 
   // ===== S3: open the big fund =====
-  const card = page.locator('div.overflow-hidden', { hasText: BENCH_FUND }).last();
   w = await startWindow(page);
-  await card.getByRole('button', { name: /Xem chi tiết/ }).tap();
+  await page.locator('a[href^="/funds/"]', { hasText: BENCH_FUND }).first().tap();
   t = await waitReadySettled(page, READY.fund, 'tap', 30000, `__perf.chain('[role=tablist]') && __perf.chain('[role=tabpanel]')`);
   // "data ready": the summary card shows all 500 transactions (i.e. the Firestore data has really arrived and rendered)
-  const dataAt = await page.evaluate(async () => { const P = window.__perf; const x = await P.waitFor(`[...document.querySelectorAll('h3')].some(h=>h.textContent.includes('Số giao dịch') && parseInt(h.parentElement.nextElementSibling?.textContent)>=500)`, 60000, 25); return x < 0 ? null : x - P.tap; });
+  const dataAt = await page.evaluate(async () => { const P = window.__perf; const x = await P.waitFor(`[...document.querySelectorAll('b')].some(e=>parseInt(e.textContent)>=500 && /giao dịch/.test(e.parentElement.textContent))`, 60000, 25); return x < 0 ? null : x - P.tap; });
   out.openFund = await endWindow(page, w, { readyMs: t.ready, settledMs: t.settled, dataReadyMs: dataAt });
   // idle CPU on the fund page (decorative loops, timers)
   await page.waitForTimeout(1500);
@@ -167,7 +166,7 @@ async function runSession(browser, i) {
   w = await startWindow(page);
   await page.getByRole('tab', { name: 'Giao dịch' }).tap();
   t = await waitReadySettled(page, READY.txFirstRow, 'tap');
-  const rows = await page.evaluate(() => document.querySelectorAll('.mb-3.rounded-lg.p-4').length);
+  const rows = await page.evaluate(() => document.querySelectorAll('[role=button][aria-expanded]').length);
   out.openTxTab = await endWindow(page, w, { readyMs: t.ready, settledMs: t.settled, rows });
   await page.waitForTimeout(1000);
 
@@ -175,14 +174,13 @@ async function runSession(browser, i) {
   if (want('scroll')) {
     await page.evaluate(() => { const P = window.__perf; P.frames = []; let last = performance.now(); P.scrolling = true; const f = (n) => { P.frames.push(n - last); last = n; if (P.scrolling) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     w = await startWindow(page);
-    await page.evaluate(() => document.querySelector('[data-radix-scroll-area-viewport]')?.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(300);
-    const box = await page.evaluate(() => { const v = document.querySelector('[data-radix-scroll-area-viewport]'); const b = v.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height * 0.75, h: b.height }; });
+    const box = await page.evaluate(() => ({ x: innerWidth / 2, y: innerHeight * 0.75, h: innerHeight }));
     for (let k = 0; k < 6; k++) await page._cdp.send('Input.synthesizeScrollGesture', { x: box.x, y: box.y, yDistance: -(box.h * 0.6), speed: 1800, gestureSourceType: 'touch' });
     const fr = await page.evaluate(() => { const P = window.__perf; P.scrolling = false; return P.frames; });
     const sc = await endWindow(page, w);
     out.scroll = { ...sc, frames: fr.length, frameMedianMs: median(fr), frameP95Ms: p95(fr), jankFrames: fr.filter((x) => x > 33.4).length, jankPct: (100 * fr.filter((x) => x > 33.4).length) / Math.max(1, fr.length), worstFrameMs: Math.max(...fr) };
-    await page.evaluate(() => document.querySelector('[data-radix-scroll-area-viewport]')?.scrollTo(0, 0)); await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
   }
 
   // ===== S5: create a transaction =====
@@ -235,9 +233,9 @@ async function runSession(browser, i) {
     // ===== S8: after relaunch, open the big fund again (data was cached last session) =====
     if (want('relaunchFund')) {
       w = await startWindow(p2);
-      await p2.locator('div.overflow-hidden', { hasText: BENCH_FUND }).last().getByRole('button', { name: /Xem chi tiết/ }).tap();
+      await p2.locator('a[href^="/funds/"]', { hasText: BENCH_FUND }).first().tap();
       const tt = await waitReadySettled(p2, READY.fund, 'tap', 30000, `__perf.chain('[role=tablist]') && __perf.chain('[role=tabpanel]')`);
-      const d2 = await p2.evaluate(async () => { const P = window.__perf; const x = await P.waitFor(`[...document.querySelectorAll('h3')].some(h=>h.textContent.includes('Số giao dịch') && parseInt(h.parentElement.nextElementSibling?.textContent)>=500)`, 60000, 25); return x < 0 ? null : x - P.tap; });
+      const d2 = await p2.evaluate(async () => { const P = window.__perf; const x = await P.waitFor(`[...document.querySelectorAll('b')].some(e=>parseInt(e.textContent)>=500 && /giao dịch/.test(e.parentElement.textContent))`, 60000, 25); return x < 0 ? null : x - P.tap; });
       out.relaunchOpenFund = await endWindow(p2, w, { readyMs: tt.ready, settledMs: tt.settled, dataReadyMs: d2 });
     }
     await closePage(p2);

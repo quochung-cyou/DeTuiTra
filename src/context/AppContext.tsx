@@ -28,6 +28,7 @@ import {
   findUserByEmail as findUserByEmailFirestore,
   getUsersByIds as getFirestoreUsersByIds,
   syncUserWithFirestore,
+  acceptPendingInvites,
   addUserToFundByEmail
 } from "@/firebase/userService";
 import { calculateTransactionSplits } from "@/utils/transactionUtils";
@@ -236,7 +237,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (updatedUser) {
         setCurrentUser(updatedUser);
         localStorage.setItem('currentUser', JSON.stringify(updatedUser));
-        console.log('Current user refreshed successfully');
       }
     } catch (error) {
       console.error('Error refreshing current user:', error);
@@ -346,7 +346,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const fundTransactions = await getFundTransactions(fundId);
       
       if (fundTransactions.length === 0) {
-        console.log('No transactions found for fund');
         setTransactions([]);
         return;
       }
@@ -524,13 +523,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Check for cached auth state on initial load
   useEffect(() => {
-    console.log('AppContext: Initializing authentication...');
     let hasRestoredFromCache = false;
     
     // Handle redirect result from mobile Google sign-in
     handleRedirectResult().then((result) => {
       if (result) {
-        console.log('AppContext: Redirect sign-in completed');
       }
     }).catch((error) => {
       console.error('AppContext: Error handling redirect result:', error);
@@ -541,7 +538,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (cachedUser) {
       try {
         const parsedUser = JSON.parse(cachedUser);
-        console.log('AppContext: Restored user from cache:', parsedUser.email);
         setCurrentUser(parsedUser);
         restoredUserRef.current = parsedUser;
         setIsAuthLoading(false); // Show UI immediately with cached data
@@ -557,12 +553,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     // Listen for authentication state changes
     const unsubscribe = onAuthStateChange(async (firebaseUser) => {
-      console.log('AppContext: Auth state changed:', firebaseUser ? 'authenticated' : 'not authenticated');
       setAuthInitialized(true); // Mark that Firebase has provided initial state
       
       if (firebaseUser) {
         // Start loading funds immediately, in parallel with the profile sync below (they were sequential before)
         startFundsSubscription(firebaseUser.uid);
+        // Funds I was invited to by email before I had an account: join them (the funds listener picks them up)
+        void acceptPendingInvites(firebaseUser.uid, firebaseUser.email).then((joined) => { if (joined.length) toast.success(`Bạn đã được thêm vào ${joined.length} quỹ mới`); });
 
         // A cached profile is already on screen (restored from localStorage): refresh it in the background.
         const restored = restoredUserRef.current;
@@ -591,7 +588,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           localStorage.setItem('currentUser', JSON.stringify(basicUser));
         }
       } else {
-        console.log('AppContext: User signed out, clearing state');
         // User is signed out
         setCurrentUser(null);
         setFunds([]);

@@ -12,24 +12,26 @@ const mk = async (email) => {
   await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname), (r) => r.abort());
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   await page.goto(BASE + '/login'); await page.fill('input[type=email]', email); await page.fill('input[type=password]', 'benchpass123'); await page.tap('button[type=submit]');
-  await page.waitForFunction(() => [...document.querySelectorAll('button')].filter((x) => x.textContent.includes('Xem chi tiết')).length >= 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-fund-card]').length >= 1, null, { timeout: 20000 });
   return { ctx, page, errors };
 };
+const COUNT_JS = () => { const b = [...document.querySelectorAll('b')].find((e) => /^\d+$/.test(e.textContent) && /giao dịch/.test(e.parentElement.textContent)); return b ? b.textContent : null; };
 const openFund = async (page, name) => {
-  await page.locator('div.overflow-hidden', { hasText: name }).last().getByRole('button', { name: /Xem chi tiết/ }).tap();
-  await page.waitForFunction(() => [...document.querySelectorAll('h3')].some((h) => h.textContent.includes('Số giao dịch') && /^\d+$/.test(h.parentElement.nextElementSibling?.textContent || '')), null, { timeout: 30000 });
+  await page.locator("[data-fund-card]", { hasText: name }).first().tap();
+  await page.waitForFunction(() => [...document.querySelectorAll('b')].some((e) => /^\d+$/.test(e.textContent) && /giao dịch/.test(e.parentElement.textContent)), null, { timeout: 30000 });
 };
-const settleCount = async (page) => { await page.waitForTimeout(900); return page.evaluate(() => [...document.querySelectorAll('h3')].find((h) => h.textContent.includes('Số giao dịch')).parentElement.nextElementSibling.textContent); };
-const rows = (page) => page.evaluate(() => document.querySelectorAll('.mb-3.rounded-lg.p-4').length);
+const settleCount = async (page) => { await page.waitForTimeout(900); return page.evaluate(COUNT_JS); };
+const rows = (page) => page.evaluate(() => document.querySelectorAll('[role=button][aria-expanded]').length);
 const count = async (fundId) => (await db.collection('transactions').where('fundId', '==', fundId).get()).size;
 
 // ---- login + dashboard ----
 const A = await mk('bench@test.dev');
-check('login works and dashboard lists all 6 funds', (await A.page.locator('button', { hasText: 'Xem chi tiết' }).count()) === 6);
-await A.page.fill('input[placeholder="Tìm kiếm quỹ..."]', 'Đà Lạt');
+check('login works and dashboard lists all 6 funds', (await A.page.locator('[data-fund-card]').count()) === 6);
+await A.page.getByRole('button', { name: 'Tìm quỹ' }).tap();
+await A.page.fill('input[placeholder="Tìm quỹ..."]', 'Đà Lạt');
 await A.page.waitForTimeout(300);
-check('dashboard search filters funds', (await A.page.locator('button', { hasText: 'Xem chi tiết' }).count()) === 1);
-await A.page.fill('input[placeholder="Tìm kiếm quỹ..."]', '');
+check('dashboard search filters funds', (await A.page.locator('[data-fund-card]').count()) === 1);
+await A.page.fill('input[placeholder="Tìm quỹ..."]', '');
 
 // ---- fund page + data ----
 await openFund(A.page, 'Quỹ lớp (stress)');
@@ -38,24 +40,24 @@ check('fund page shows the right transaction count', Number(total) === await cou
 
 // ---- list: progressive rendering + search ----
 await A.page.getByRole('tab', { name: 'Giao dịch' }).tap();
-await A.page.waitForFunction(() => document.querySelectorAll('.mb-3.rounded-lg.p-4').length > 0);
+await A.page.waitForFunction(() => document.querySelectorAll('[role=button][aria-expanded]').length > 0);
 const r0 = await rows(A.page);
 check('list renders first page only (not all 500)', r0 > 0 && r0 <= 60, `rows=${r0}`);
-await A.page.evaluate(() => document.querySelector('[data-radix-scroll-area-viewport]').scrollTo(0, 1e7)); await A.page.waitForTimeout(700);
-await A.page.evaluate(() => document.querySelector('[data-radix-scroll-area-viewport]').scrollTo(0, 1e7)); await A.page.waitForTimeout(700);
+await A.page.evaluate(() => window.scrollTo(0, 1e7)); await A.page.waitForTimeout(700);
+await A.page.evaluate(() => window.scrollTo(0, 1e7)); await A.page.waitForTimeout(700);
 const r1 = await rows(A.page);
 check('scrolling to the end loads more rows', r1 > r0, `${r0} -> ${r1}`);
-await A.page.fill('input[placeholder="Tìm giao dịch..."]', '#417');
+await A.page.fill('input[placeholder="Tìm mô tả, số tiền, tên..."]', '#417');
 await A.page.waitForTimeout(500);
 const rs = await rows(A.page);
 check('search filters the list', rs >= 1 && rs < 10, `rows=${rs}`);
-await A.page.fill('input[placeholder="Tìm giao dịch..."]', '');
+await A.page.fill('input[placeholder="Tìm mô tả, số tiền, tên..."]', '');
 
 // ---- expand row details ----
 await A.page.waitForTimeout(300);
-await A.page.locator('.mb-3.rounded-lg.p-4 button', { hasText: 'Xem chi tiết' }).first().tap();
+await A.page.locator('[role=button][aria-expanded]').first().tap();
 await A.page.waitForTimeout(400);
-check('row expands to show split details', (await A.page.locator('text=Trả tiền').count()) > 0);
+check('row expands to show split details', (await A.page.locator('text=Người trả').count()) > 0);
 
 // ---- notifications: B (member) is online while A creates a transaction ----
 const B = await mk('user1@test.dev');
@@ -88,8 +90,40 @@ check('member B sees the new transaction count live (realtime listener)', await 
 // ---- realtime: A deletes via admin -> B's UI updates without reload ----
 const doc = (await db.collection('transactions').where('description', '==', desc).get()).docs[0];
 await doc.ref.delete(); await B.page.waitForTimeout(2500);
-const c2 = await B.page.evaluate(() => [...document.querySelectorAll('h3')].find((h) => h.textContent.includes('Số giao dịch')).parentElement.nextElementSibling.textContent);
+const c2 = await B.page.evaluate(COUNT_JS);
 check('realtime: server-side delete reflected in member B UI without reload', Number(c2) === before, `ui=${c2}`);
+
+// ---- members: invite by exact e-mail only (no directory search) ----
+await A.page.goto(BASE + '/funds/fund-1'); await openFund(A.page, 'Nhà trọ').catch(() => {});
+await A.page.getByRole('button', { name: /thành viên/ }).first().tap();
+await A.page.waitForSelector('#invite-email');
+await A.page.fill('#invite-email', 'user5');
+await A.page.waitForTimeout(600);
+check('typing does not search/list other users (no suggestions)', (await A.page.locator('[role=listbox], [cmdk-list]').count()) === 0 && !(await A.page.locator('text=user5@test.dev').count()));
+await A.page.fill('#invite-email', 'nobody-here@nowhere.dev'); await A.page.getByRole('button', { name: 'Mời', exact: true }).tap();
+await A.page.waitForSelector('text=Chưa có tài khoản', { timeout: 8000 }).then(() => check('unknown e-mail -> invite prompt, nobody added', true), () => check('unknown e-mail -> invite prompt, nobody added', false));
+const inv = await db.collection('invites').doc('nobody-here@nowhere.dev').get();
+check('unknown e-mail leaves a pending invite for fund-1', inv.exists && inv.data().fundIds.includes('fund-1'));
+{ // the invitee registers later -> auto-joins (real firestore.rules in the emulator)
+  const r = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nobody-here@nowhere.dev', password: 'benchpass123', returnSecureToken: true }) });
+  const { localId, idToken } = await r.json();
+  const C = await mk('nobody-here@nowhere.dev').catch(() => null);
+  await new Promise((r2) => setTimeout(r2, 1500));
+  const members = (await db.collection('funds').doc('fund-1').get()).data().members;
+  check('invited e-mail joins the fund on first sign-in', !!localId && members.includes(localId));
+  check('the pending invite is cleared after joining', !(await db.collection('invites').doc('nobody-here@nowhere.dev').get()).exists);
+  await db.collection('funds').doc('fund-1').update({ members: admin.firestore.FieldValue.arrayRemove(localId) });
+  if (C) { await C.page.goto('about:blank'); await C.ctx.close(); }
+  // leave no trace so the suite can be re-run against the same emulator
+  await db.collection('users').doc(localId).delete().catch(() => {});
+  await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:delete?key=x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
+}
+const m0 = (await db.collection('funds').doc('fund-1').get()).data().members.length;
+await A.page.fill('#invite-email', 'user5@test.dev'); await A.page.getByRole('button', { name: 'Mời', exact: true }).tap();
+await A.page.waitForTimeout(2500);
+const m1 = (await db.collection('funds').doc('fund-1').get()).data().members;
+check('known e-mail is added to the fund', m1.length === m0 + 1, `${m0} -> ${m1.length}`);
+await db.collection('funds').doc('fund-1').update({ members: admin.firestore.FieldValue.arrayRemove(m1[m1.length - 1]) }); // restore seed state
 
 // ---- delete from UI ----
 await A.page.waitForTimeout(500);

@@ -29,7 +29,7 @@ const App = () => (
         <InstallPWAPrompt />
         <BrowserRouter>
           {/* Using the DashboardSkeleton for a consistent loading experience */}
-          <Suspense fallback={<DashboardSkeleton />}>
+          <Suspense fallback={<DashboardSkeleton framed />}>
             <Routes>
               {/* We can still keep a dedicated login route for direct login links */}
               <Route path="/login" element={<LoginPage />} />
@@ -38,7 +38,7 @@ const App = () => (
               {/* Without redirecting, just showing appropriate UI */}
               <Route element={<ProtectedRoute />}>
                 <Route element={
-                  <Suspense fallback={<DashboardSkeleton />}>
+                  <Suspense fallback={<DashboardSkeleton framed />}>
                     <AppLayout />
                   </Suspense>
                 }>

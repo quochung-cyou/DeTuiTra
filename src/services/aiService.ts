@@ -32,7 +32,7 @@ export const AI_MODELS: AIModel[] = [
     apiEndpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
     maxTokens: 8192,
     isAvailable: true,
-    description: 'Next generation, speed and thinking'
+    description: 'Thế hệ mới, nhanh và biết suy luận'
   },
   {
     id: 'llama-3.3-70b',
@@ -41,7 +41,7 @@ export const AI_MODELS: AIModel[] = [
     apiEndpoint: 'https://api.groq.com/openai/v1/chat/completions',
     maxTokens: 4096,
     isAvailable: true,
-    description: 'High quality open source model'
+    description: 'Mô hình mã nguồn mở chất lượng cao'
   }
 ];
 
@@ -288,7 +288,7 @@ export const parseTransactionWithLLM = async (
     const apiKeyString = await getApiKeyForProvider(fund, selectedModel.provider);
 
     if (!apiKeyString) {
-      throw new Error(`No active API key found for provider: ${selectedModel.provider}. Please add an API key in the fund settings.`);
+      throw new Error(`Chưa có API key cho ${selectedModel.provider}. Hãy thêm API key trong phần cài đặt quỹ.`);
     }
 
     // Generate the system message using the extracted prompt function
@@ -395,7 +395,7 @@ export const parseTransactionWithLLM = async (
         })
       });
     } else {
-      throw new Error(`Unsupported provider: ${selectedModel.provider}`);
+      throw new Error(`Nhà cung cấp AI chưa được hỗ trợ: ${selectedModel.provider}`);
     }
 
     if (!response.ok) {
@@ -408,10 +408,9 @@ export const parseTransactionWithLLM = async (
 
     if (selectedModel.provider === 'google') {
       const data = await response.json();
-      console.log('Google API response:', data); // For debugging
 
       if (!data.candidates || !data.candidates[0]) {
-        throw new Error('Invalid Google API response structure: missing candidates');
+        throw new Error('Phản hồi từ Google AI không hợp lệ');
       }
 
       // Gemini 2.5 and newer response format
@@ -419,7 +418,7 @@ export const parseTransactionWithLLM = async (
         // Extract the text content from the parts array
         const content = data.candidates[0].content;
         if (!content.parts || !content.parts[0] || typeof content.parts[0].text !== 'string') {
-          throw new Error('Missing content in Google API response: parts structure issue');
+          throw new Error('Phản hồi từ Google AI thiếu nội dung');
         }
 
         jsonContent = content.parts[0].text;
@@ -439,7 +438,7 @@ export const parseTransactionWithLLM = async (
         jsonContent = data.candidates[0].text;
       }
       else {
-        throw new Error('Unsupported Google API response format');
+        throw new Error('Định dạng phản hồi từ Google AI chưa được hỗ trợ');
       }
     } else if (selectedModel.provider === 'groq') {
       const data = await response.json();
@@ -448,12 +447,12 @@ export const parseTransactionWithLLM = async (
         !data.choices[0] ||
         !data.choices[0].message ||
         !data.choices[0].message.content) {
-        throw new Error('Invalid Groq API response structure');
+        throw new Error('Phản hồi từ Groq không hợp lệ');
       }
 
       jsonContent = data.choices[0].message.content;
     } else {
-      throw new Error(`Unsupported provider: ${selectedModel.provider}`);
+      throw new Error(`Nhà cung cấp AI chưa được hỗ trợ: ${selectedModel.provider}`);
     }
 
     try {
@@ -496,8 +495,8 @@ export const parseTransactionWithLLM = async (
 
       // Rethrow with a user-friendly message
       throw new Error(
-        `Failed to process transaction: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
-        'Please try again with more specific details.'
+        `Không xử lý được giao dịch: ${error instanceof Error ? error.message : 'lỗi không xác định'}. ` +
+        'Hãy thử lại và mô tả cụ thể hơn.'
       );
     }
   } catch (error) {
@@ -506,8 +505,8 @@ export const parseTransactionWithLLM = async (
 
     // Rethrow with a user-friendly message that includes the technical details
     throw new Error(
-      `Failed to process your request through the AI: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
-      'Please try again with more specific details or contact support.'
+      `AI không xử lý được yêu cầu: ${error instanceof Error ? error.message : 'lỗi không xác định'}. ` +
+      'Hãy thử lại với mô tả cụ thể hơn.'
     );
   }
 }
@@ -526,7 +525,6 @@ function parseJsonContent(jsonContent: string): any {
       .trim();
 
     // For debugging
-    console.log('Attempting to parse JSON:', sanitizedJson.substring(0, 100) + '...');
 
     return JSON.parse(sanitizedJson);
   } catch (e) {
@@ -538,7 +536,6 @@ function parseJsonContent(jsonContent: string): any {
         // Attempt to fix a truncated JSON by adding a closing brace
         const fixedJson = jsonContent + '}';
         const parsedContent = JSON.parse(fixedJson);
-        console.log('Successfully parsed truncated JSON after fix');
         return parsedContent;
       } catch (e2) {
         console.warn(`Failed to parse truncated JSON response: ${e instanceof Error ? e.message : 'Unknown error'}`);

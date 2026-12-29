@@ -75,9 +75,7 @@ export function InstallPWAPrompt() {
       const choiceResult = await installPrompt.userChoice;
       
       if (choiceResult.outcome === 'accepted') {
-        console.log('Người dùng đã chấp nhận lời nhắc cài đặt');
       } else {
-        console.log('Người dùng đã từ chối lời nhắc cài đặt');
       }
       
       setInstallPrompt(null);

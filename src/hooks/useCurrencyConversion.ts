@@ -44,7 +44,7 @@ export function useCurrencyConversion(
         );
 
         if (!response.ok) {
-          throw new Error('Failed to fetch conversion rate');
+          throw new Error('Không lấy được tỷ giá');
         }
 
         const data: ConversionResponse = await response.json();
@@ -53,7 +53,7 @@ export function useCurrencyConversion(
           setConversionRate(data.data.mid);
           setLastUpdated(data.data.timestamp);
         } else {
-          throw new Error('Invalid response from conversion API');
+          throw new Error('Tỷ giá trả về không hợp lệ');
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');

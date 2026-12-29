@@ -68,11 +68,6 @@ export function ParticipantSelectionPopup({
   };
 
   const handleConfirm = () => {
-    console.log("ParticipantSelectionPopup - handleConfirm:", {
-      currency,
-      convertedAmount,
-      selectedParticipants: selectedParticipantIds.length
-    });
     onConfirm(selectedParticipantIds);
     onClose();
   };

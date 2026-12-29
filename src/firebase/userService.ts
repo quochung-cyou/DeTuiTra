@@ -9,6 +9,8 @@ import {
   setDoc, 
   updateDoc, 
   serverTimestamp,
+  arrayUnion,
+  deleteDoc,
   documentId} from 'firebase/firestore';
 import { User } from '@/types';
 import { User as FirebaseUser } from 'firebase/auth';
@@ -219,7 +221,7 @@ export const getUserByIdFromCache = (userId: string): User | null => {
 export const saveUser = async (user: User): Promise<User> => {
   try {
     if (!user || !user.id) {
-      throw new Error('Invalid user data');
+      throw new Error('Dữ liệu người dùng không hợp lệ');
     }
     
     // Security check: Only allow saving the current user's data
@@ -353,7 +355,7 @@ export const getCurrentFirestoreUser = async (): Promise<User | null> => {
 export const syncUserWithFirestore = async (firebaseUser: FirebaseUser): Promise<User> => {
   try {
     if (!firebaseUser) {
-      throw new Error('No Firebase user provided');
+      throw new Error('Chưa đăng nhập');
     }
     
     // First, try to get the complete user data using batch function
@@ -421,7 +423,7 @@ export const syncUserWithFirestore = async (firebaseUser: FirebaseUser): Promise
 export const addUserToFundByEmail = async (fundId: string, email: string): Promise<boolean> => {
   try {
     if (!fundId || !email) {
-      throw new Error('Fund ID and email are required');
+      throw new Error('Cần có mã quỹ và email');
     }
     
     // Security check: Ensure current user is authenticated
@@ -446,7 +448,7 @@ export const addUserToFundByEmail = async (fundId: string, email: string): Promi
       const fundDoc = await getDoc(fundRef);
       
       if (!fundDoc.exists()) {
-        throw new Error('Fund not found');
+        throw new Error('Không tìm thấy quỹ');
       }
       
       const fundData = fundDoc.data();
@@ -481,139 +483,43 @@ export const addUserToFundByEmail = async (fundId: string, email: string): Promi
 };
 
 
-/**
- * Search for users by name or email
- * @param query Search query (name or email)
- * @param limit Maximum number of results to return
- * @returns Array of matching users
- */
-export const searchUsers = async (query: string, limit: number = 5): Promise<User[]> => {
-  try {
-    if (!query || query.length < 2) return [];
-    
-    // Security check: Ensure current user is authenticated
-    const currentAuthUser = auth.currentUser;
-    if (!currentAuthUser) {
-      console.warn('Security warning: User must be authenticated to search for users');
-      return [];
-    }
-    
-    // Normalize query
-    const normalizedQuery = query.toLowerCase().trim();
-    
-    // Check cache first
-    const cacheKey = `${normalizedQuery}_${limit}`;
-    const cachedData = searchCache.get(cacheKey);
-    if (cachedData && (Date.now() - cachedData.timestamp) < SEARCH_CACHE_EXPIRATION) {
-      return cachedData.results;
-    }
-    
-    try {
-      // We'll use a simpler approach since we don't have indexes set up for complex queries
-      // Get all users and filter in memory (this is OK for small user bases)
-      const usersSnapshot = await getDocs(usersRef);
-      
-      if (usersSnapshot.empty) {
-        return [];
-      }
-      
-      const results: User[] = [];
-      
-      usersSnapshot.docs.forEach(doc => {
-        const userData = doc.data();
-        const email = (userData.email || '').toLowerCase();
-        const displayName = (userData.displayName || '').toLowerCase();
-        
-        // Check if email or displayName contains the query
-        if (email.includes(normalizedQuery) || displayName.includes(normalizedQuery)) {
-          results.push({
-            id: doc.id,
-            displayName: userData.displayName || 'Unknown User',
-            email: userData.email || '',
-            photoURL: userData.photoURL || '',
-          });
-        }
-      });
-      
-      // Sort results by relevance (exact matches first, then partial matches)
-      results.sort((a, b) => {
-        const aEmail = a.email.toLowerCase();
-        const bEmail = b.email.toLowerCase();
-        const aName = a.displayName.toLowerCase();
-        const bName = b.displayName.toLowerCase();
-        
-        // Exact email match gets highest priority
-        if (aEmail === normalizedQuery && bEmail !== normalizedQuery) return -1;
-        if (bEmail === normalizedQuery && aEmail !== normalizedQuery) return 1;
-        
-        // Exact name match gets next priority
-        if (aName === normalizedQuery && bName !== normalizedQuery) return -1;
-        if (bName === normalizedQuery && aName !== normalizedQuery) return 1;
-        
-        // Email starts with query gets next priority
-        if (aEmail.startsWith(normalizedQuery) && !bEmail.startsWith(normalizedQuery)) return -1;
-        if (bEmail.startsWith(normalizedQuery) && !aEmail.startsWith(normalizedQuery)) return 1;
-        
-        // Name starts with query gets next priority
-        if (aName.startsWith(normalizedQuery) && !bName.startsWith(normalizedQuery)) return -1;
-        if (bName.startsWith(normalizedQuery) && !aName.startsWith(normalizedQuery)) return 1;
-        
-        // Alphabetical by name as fallback
-        return aName.localeCompare(bName);
-      });
-      
-      // Limit results
-      const limitedResults = results.slice(0, limit);
-      
-      // Update cache
-      searchCache.set(cacheKey, {
-        results: limitedResults,
-        timestamp: Date.now()
-      });
-      
-      return limitedResults;
-    } catch (permissionError) {
-      console.warn('Permission error when searching users:', permissionError);
-      
-      // If the current user's email or name matches the search, return the current user
-      if (currentAuthUser.email?.toLowerCase().includes(normalizedQuery) ||
-          currentAuthUser.displayName?.toLowerCase().includes(normalizedQuery)) {
-        return [{
-          id: currentAuthUser.uid,
-          displayName: currentAuthUser.displayName || 'User',
-          email: currentAuthUser.email || '',
-          photoURL: currentAuthUser.photoURL || '',
-        }];
-      }
-      
-      return [];
-    }
-  } catch (error) {
-    console.error('Error searching users:', error);
-    return []; // Return empty array instead of throwing to prevent app crashes
-  }
-};
+
+
+const inviteRef = (email: string) => doc(db, 'invites', email.trim().toLowerCase());
 
 /**
- * Create a user suggestion from an email
- * @param email Email to create suggestion from
- * @returns User suggestion object
+ * Remember an invitation for someone who has no account yet. When they sign in with this email,
+ * `acceptPendingInvites` adds them to the fund automatically.
  */
-export const createUserSuggestionFromEmail = (email: string): User => {
-  // Generate a display name from the email
-  const displayName = email.split('@')[0]
-    .split(/[._-]/)
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-  
-  // Generate a placeholder avatar URL using the first letter
-  const firstLetter = displayName.charAt(0).toUpperCase();
-  const photoURL = `https://ui-avatars.com/api/?name=${firstLetter}&background=random&color=fff`;
-  
-  return {
-    id: 'suggestion_' + email,
-    displayName,
-    email,
-    photoURL,
-  };
+export const inviteEmailToFund = async (fundId: string, email: string): Promise<void> => {
+  const me = auth.currentUser;
+  if (!me) throw new Error('Chưa đăng nhập');
+  await setDoc(
+    inviteRef(email),
+    { email: email.trim().toLowerCase(), fundIds: arrayUnion(fundId), invitedBy: me.uid, updatedAt: serverTimestamp() },
+    { merge: true },
+  );
+};
+
+/** On sign-in: join every fund I was invited to by email, then clear the invitation. Never throws. */
+export const acceptPendingInvites = async (uid: string, email: string | null): Promise<string[]> => {
+  if (!email) return [];
+  try {
+    const ref = inviteRef(email);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return [];
+    const joined: string[] = [];
+    for (const fundId of (snap.data().fundIds as string[]) ?? []) {
+      const fundRef = doc(db, 'funds', fundId);
+      const fund = await getDoc(fundRef);
+      if (!fund.exists() || (fund.data().members as string[]).includes(uid)) continue;
+      await updateDoc(fundRef, { members: arrayUnion(uid), updatedAt: serverTimestamp() });
+      joined.push(fundId);
+    }
+    await deleteDoc(ref);
+    return joined;
+  } catch (error) {
+    console.warn('acceptPendingInvites:', error);
+    return [];
+  }
 };

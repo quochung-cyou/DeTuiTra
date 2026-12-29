@@ -27,6 +27,7 @@ export function EditFundSheet({ fund, children }: EditFundSheetProps) {
   const [name, setName] = useState(fund.name);
   const [description, setDescription] = useState(fund.description || "");
   const [selectedIcon, setSelectedIcon] = useState(fund.icon);
+  const [budget, setBudget] = useState(fund.budget ? String(fund.budget) : "");
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
@@ -113,6 +114,7 @@ export function EditFundSheet({ fund, children }: EditFundSheetProps) {
         name,
         description,
         icon: selectedIcon,
+        budget: Number(budget.replace(/\D/g, "")) || 0,
         aiApiKeys: apiKeys
       });
 
@@ -122,6 +124,7 @@ export function EditFundSheet({ fund, children }: EditFundSheetProps) {
         name,
         description,
         icon: selectedIcon,
+        budget: Number(budget.replace(/\D/g, "")) || 0,
         aiApiKeys: apiKeys
       };
       
@@ -192,7 +195,19 @@ export function EditFundSheet({ fund, children }: EditFundSheetProps) {
                 </div>
                 
                 <div className="space-y-1">
-                  <Label>Icon</Label>
+                  <Label htmlFor="budget">Ngân sách mỗi tháng (tuỳ chọn)</Label>
+                  <Input
+                    id="budget"
+                    inputMode="numeric"
+                    placeholder="VD: 5.000.000"
+                    value={budget ? Number(budget.replace(/\D/g, "")).toLocaleString("vi-VN") : ""}
+                    onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))}
+                  />
+                  <p className="px-1 text-xs text-muted-foreground">Quỹ sẽ cảnh báo khi chi tiêu trong tháng gần chạm mức này.</p>
+                </div>
+
+                <div className="space-y-1">
+                  <Label>Biểu tượng</Label>
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                     {icons.map((icon) => (
                       <Button

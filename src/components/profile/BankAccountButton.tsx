@@ -410,7 +410,7 @@ export function BankAccountButton({ trigger }: Readonly<BankAccountButtonProps>)
                         currentUserData.bankAccount.accountName || currentUserData.displayName,
                         'compact2'
                       )}
-                      alt="QR Code"
+                      alt="Mã QR"
                       className="max-w-[200px] h-auto"
                       onLoad={() => setQrImageLoading(false)}
                       onError={(e) => {

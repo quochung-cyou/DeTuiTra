@@ -1,146 +1,114 @@
-
-import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
+import { SearchIcon, XIcon } from "lucide-react";
+import { IconButton, SectionTitle } from "@/components/app";
+import { SpendingTrend } from "@/components/charts";
 import { FundCard } from "@/components/funds/FundCard";
-import { useApp } from "@/context/AppContext";
-import { PlusIcon, WalletCardsIcon, SearchIcon } from "lucide-react";
-import { Link } from "react-router-dom";
-import { Input } from "@/components/ui/input";
-import { useState, useEffect, useMemo } from "react";
+import { FundDeck } from "@/components/home/FundDeck";
+import { FundShare } from "@/components/home/FundShare";
+import { HomeHero } from "@/components/home/HomeHero";
+import { NetPosition } from "@/components/home/NetPosition";
+import { PeopleLedger } from "@/components/home/PeopleLedger";
+import { RecentActivity } from "@/components/home/RecentActivity";
+import { AppVersion } from "@/components/layout/AppVersion";
+import { ProfileSheet } from "@/components/layout/ProfileSheet";
 import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
-import { TestNotification } from "@/components/pwa";
-import { BankAccountButton } from "@/components/profile/BankAccountButton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useApp } from "@/context/AppContext";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { useHomeData } from "@/hooks/useHomeData";
+import { useOverview } from "@/hooks/useOverview";
+
+function Panel({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={className}>
+      <SectionTitle>{title}</SectionTitle>
+      <div className="rounded-3xl bg-card p-4 shadow-soft">{children}</div>
+    </section>
+  );
+}
 
 export default function Dashboard() {
-  const { currentUser, funds, isLoading, hasInitiallyLoaded, loadUsers } = useApp();
+  const { currentUser, funds, hasInitiallyLoaded } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
-  const [usersLoadingForFunds, setUsersLoadingForFunds] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { overview, transactions } = useOverview();
+  useHomeData();
+  const wide = useMediaQuery("(min-width: 768px)");
 
-  // Load users for all fund members when funds are available
-  useEffect(() => {
-    // Early return if still loading funds or no funds to process
-    if (!hasInitiallyLoaded || funds.length === 0) {
-      setUsersLoadingForFunds(false);
-      return;
-    }
-
-    const allUserIds = new Set<string>();
-    
-    funds.forEach(fund => {
-      fund.members.forEach(memberId => {
-        if (memberId) allUserIds.add(memberId);
-      });
-    });
-
-    const userIdsArray = Array.from(allUserIds);
-
-    if (userIdsArray.length > 0) {
-      setUsersLoadingForFunds(true);
-      loadUsers(userIdsArray).finally(() => {
-        setUsersLoadingForFunds(false);
-      });
-    }
-  }, [funds, hasInitiallyLoaded, loadUsers]);
-
-  // Warm the fund page chunk while the user is looking at the dashboard
-  useEffect(() => {
-    if (!hasInitiallyLoaded || funds.length === 0) return;
-    const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number);
-    const run = () => { import("@/pages/FundDetails"); };
-    const id = ric ? ric(run, { timeout: 3000 }) : window.setTimeout(run, 1500);
-    return () => { if (ric && (window as any).cancelIdleCallback) (window as any).cancelIdleCallback(id); else clearTimeout(id); };
-  }, [hasInitiallyLoaded, funds.length]);
-
-  // Filter funds based on search term
+  const peopleCount = useMemo(() => new Set(funds.flatMap((f) => f.members || [])).size, [funds]);
   const filteredFunds = useMemo(() => {
     const q = searchTerm.toLowerCase();
-    return funds.filter(fund => fund.name.toLowerCase().includes(q) || fund.description.toLowerCase().includes(q));
+    return funds.filter((f) => f.name.toLowerCase().includes(q) || f.description.toLowerCase().includes(q));
   }, [funds, searchTerm]);
 
-  // Skeleton only while there is nothing to show yet. Background refreshes (isLoading) and member-profile
-  // loading must never replace content that is already on screen (that caused skeleton flicker).
-  if (!hasInitiallyLoaded) {
-    return <DashboardSkeleton />
-  }
+  // Skeleton only while there is nothing to show yet; background refreshes never replace visible content.
+  if (!hasInitiallyLoaded) return <DashboardSkeleton />;
+
+  const firstName = (currentUser?.displayName || "").trim().split(/\s+/).slice(-1)[0];
+  const hasFunds = funds.length > 0;
+  const search = funds.length > 4 && (
+    <IconButton tone="soft" className="h-9 w-9" aria-label="Tìm quỹ" onClick={() => { setSearchOpen((o) => !o); setSearchTerm(""); }}>
+      {searchOpen ? <XIcon /> : <SearchIcon />}
+    </IconButton>
+  );
+  const searchBox = searchOpen && <Input autoFocus placeholder="Tìm quỹ..." className="mb-4" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />;
 
   return (
-    <div className="container mx-auto max-w-5xl py-6 px-4 sm:px-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 animate-in fade-in-0 duration-200">
+    <div className="animate-in fade-in-0 duration-200">
+      <div className="mb-5 flex items-center justify-between md:mb-6 short:hidden">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
-            Xin chào, {currentUser?.displayName}
-          </h1>
-          <p className="text-muted-foreground">Quản lý chi tiêu nhóm của bạn một cách dễ dàng</p>
+          <p className="text-sm text-muted-foreground">Xin chào 👋</p>
+          <h1 className="text-[28px] font-semibold leading-tight md:text-4xl">{firstName || "bạn"}</h1>
         </div>
-        <div className="flex gap-2">
-          <BankAccountButton />
-          <TestNotification variant="outline" size="sm" />
-          <Button asChild className="group shadow-md hover:shadow-lg transition-shadow duration-150">
-            <Link to="/funds/new" className="flex items-center gap-1">
-              <PlusIcon className="h-4 w-4 group-hover:rotate-90 transition-transform duration-150" />
-              <span>Tạo quỹ mới</span>
-            </Link>
-          </Button>
-        </div>
+        <ProfileSheet>
+          <button type="button" aria-label="Tài khoản" className="press rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/40 md:hidden">
+            <Avatar className="h-11 w-11">
+              <AvatarImage src={currentUser?.photoURL} alt={currentUser?.displayName} />
+              <AvatarFallback className="bg-tint-blue font-semibold">{(currentUser?.displayName || "?").charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+          </button>
+        </ProfileSheet>
       </div>
 
-      <div className="mb-6">
-        <div className="relative">
-          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Tìm kiếm quỹ..." 
-            className="pl-10 transition-shadow focus-within:shadow-md"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
+      <div className="md:grid md:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] md:items-start md:gap-6 lg:gap-8">
+        {/* Left pane: hero + funds (list on wide screens, deck on phones) */}
+        <div className="md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:overflow-y-auto md:pb-2 md:no-scrollbar">
+          <div className={hasFunds ? "short:hidden" : undefined}><HomeHero fundCount={funds.length} peopleCount={peopleCount} /></div>
 
-      <div className="space-y-6">
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <WalletCardsIcon className="h-5 w-5 text-blue-500" />
-          <span>Quỹ của bạn</span>
-          {searchTerm && (
-            <span className="text-sm font-normal text-muted-foreground ml-2">
-              ({filteredFunds.length} kết quả)
-            </span>
+          {hasFunds && (
+            <>
+              {!wide && <div className="mb-8"><NetPosition overview={overview} /></div>}
+              <SectionTitle action={search}>Quỹ của bạn</SectionTitle>
+              {searchBox}
+              {wide ? (
+                <div className="grid gap-3">
+                  {filteredFunds.map((f) => <FundCard key={f.id} fund={f} summary={overview?.funds.find((s) => s.fund.id === f.id)} />)}
+                </div>
+              ) : (
+                <FundDeck funds={filteredFunds} summaries={overview?.funds} />
+              )}
+              {filteredFunds.length === 0 && <p className="rounded-3xl bg-card p-8 text-center text-sm text-muted-foreground shadow-soft">Không có quỹ nào khớp "{searchTerm}"</p>}
+            </>
           )}
-        </h2>
+        </div>
 
-        {filteredFunds.length === 0 ? (
-          <div className="text-center p-12 bg-gradient-to-br from-blue-50 to-white rounded-lg border border-blue-100 shadow-inner">
-            {searchTerm ? (
-              <>
-                <h3 className="text-lg font-medium mb-2">Không tìm thấy quỹ nào</h3>
-                <p className="text-muted-foreground mb-6">
-                  Không có quỹ nào phù hợp với tìm kiếm "{searchTerm}"
-                </p>
-                <Button variant="outline" onClick={() => setSearchTerm("")}>
-                  Xóa tìm kiếm
-                </Button>
-              </>
-            ) : (
-              <>
-                <h3 className="text-lg font-medium mb-2">Bạn chưa có quỹ nào</h3>
-                <p className="text-muted-foreground mb-6">
-                  Tạo một quỹ mới để bắt đầu theo dõi chi tiêu nhóm
-                </p>
-                <Button asChild className="hover-lift">
-                  <Link to="/funds/new">
-                    <PlusIcon className="h-4 w-4 mr-1" />
-                    Tạo quỹ đầu tiên
-                  </Link>
-                </Button>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredFunds.map((fund) => (
-              <FundCard key={fund.id} fund={fund} />
-            ))}
+        {/* Right pane: insights */}
+        {hasFunds && (
+          <div className="mt-8 space-y-6 md:mt-0">
+            {wide && <NetPosition overview={overview} />}
+            <Panel title="Ai nợ ai">{overview ? <PeopleLedger people={overview.people} /> : <Skeleton className="h-28 rounded-2xl" />}</Panel>
+            <Panel title="Chi tiêu theo thời gian">{overview ? <SpendingTrend transactions={transactions} /> : <Skeleton className="h-56 rounded-2xl" />}</Panel>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Panel title="Tiền đi đâu">{overview ? <FundShare funds={overview.funds} spent={overview.spent} /> : <Skeleton className="h-48 rounded-2xl" />}</Panel>
+              <Panel title="Gần đây">{overview ? <RecentActivity transactions={overview.recent} funds={funds} /> : <Skeleton className="h-48 rounded-2xl" />}</Panel>
+            </div>
           </div>
         )}
       </div>
+
+      <AppVersion className="mt-12" />
     </div>
   );
 }

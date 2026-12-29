@@ -1,13 +1,23 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { execSync } from "child_process";
 import { componentTagger } from "lovable-tagger";
 import { splitVendorChunkPlugin } from 'vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Build stamp shown at the end of the app so you can tell which version you are running.
+function gitSha(): string {
+  try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); }
+  catch { return (process.env.GITHUB_SHA || 'dev').slice(0, 7); }
+}
+const APP_VERSION = JSON.stringify(process.env.npm_package_version || '1.0.0');
+const APP_BUILD = JSON.stringify({ sha: gitSha(), date: new Date().toISOString().slice(0, 10) });
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  define: { __APP_VERSION__: APP_VERSION, __APP_BUILD__: APP_BUILD },
   server: {
     host: "::",
     port: 8080,

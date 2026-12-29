@@ -29,12 +29,6 @@ export function AmountInput({
   const { conversionRate, isLoading, convertAmount } = useCurrencyConversion(selectedCurrency, targetCurrency);
   
   const handleCurrencyChange = (currency: Currency) => {
-    console.log("AmountInput - handleCurrencyChange:", {
-      newCurrency: currency.code,
-      amount,
-      conversionRate,
-      hasOnCurrencyChange: !!onCurrencyChange
-    });
     
     setSelectedCurrency(currency);
     
@@ -51,14 +45,12 @@ export function AmountInput({
       // For other currencies, always set the currency immediately
       // If conversion rate is not available, we'll update it in the useEffect when it arrives
       if (!conversionRate) {
-        console.log("No conversion rate yet, setting currency without conversion");
         onCurrencyChange(currency, null);
         return;
       }
       
       // We have a conversion rate, so convert the amount
       const convertedAmountToVND = Math.round(convertAmount(amountNum));
-      console.log("Converting", amountNum, currency.code, "to VND:", convertedAmountToVND);
       
       onCurrencyChange(currency, convertedAmountToVND);
     }
@@ -75,12 +67,6 @@ export function AmountInput({
     const amountNum = parseFloat(amount) || 0;
     const convertedAmountToVND = Math.round(convertAmount(amountNum));
     
-    console.log("useEffect - Conversion rate changed, updating converted amount:", {
-      from: selectedCurrency.code,
-      amount: amountNum,
-      conversionRate,
-      convertedAmount: convertedAmountToVND
-    });
     
     // Update the converted amount with the new conversion rate
     onCurrencyChange(selectedCurrency, convertedAmountToVND);

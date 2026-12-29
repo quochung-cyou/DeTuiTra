@@ -145,7 +145,6 @@ export const useTransactionForm = ({
     
     // If we have a foreign currency but no conversion rate yet, don't proceed
     if (currency.code !== "VND" && convertedAmount === null) {
-      console.log("Cannot distribute evenly yet - waiting for conversion rate");
       return;
     }
     
@@ -193,7 +192,6 @@ export const useTransactionForm = ({
   
   // Handle currency change
   const handleCurrencyChange = useCallback((newCurrency: Currency, newConvertedAmount: number | null) => {
-    console.log("useTransactionForm - handleCurrencyChange:", { newCurrency, newConvertedAmount });
     setCurrency(newCurrency);
     setConvertedAmount(newConvertedAmount);
   }, []);
@@ -205,7 +203,6 @@ export const useTransactionForm = ({
     
     // Only recalculate if we have a foreign currency and splits exist
     if (currency.code !== "VND" && splits.length > 0) {
-      console.log("Recalculating splits due to convertedAmount change:", convertedAmount);
       
       // Recalculate splits based on the new convertedAmount
       const memberIds = memberUsers.map(user => user.id);

@@ -32,8 +32,6 @@ export function BankDeepLinkButton() {
 
   // Load bank apps from API
   useEffect(() => {
-    console.log('BankDeepLinkButton: Checking conditions to load bank apps...');
-    console.log('BankDeepLinkButton: hasBankAccount=', hasBankAccount, 'isMobile=', isMobile, 'isIOS=', isIOS, 'isAndroid=', isAndroid);
     if (!hasBankAccount || !isMobile) return;
 
     const loadBankApps = async () => {
@@ -43,26 +41,19 @@ export function BankDeepLinkButton() {
           ? 'https://api.vietqr.io/v2/ios-app-deeplinks'
           : 'https://api.vietqr.io/v2/android-app-deeplinks';
         
-        console.log('BankDeepLinkButton: Loading bank apps from', apiUrl);
         const response = await fetch(apiUrl);
         const data: BankAppsResponse = await response.json();
-        console.log('BankDeepLinkButton: Loaded bank apps:', data.apps?.length || 0);
 
         // Try to find matching bank app based on user's bank code first, then bank name
         if (currentUser?.bankAccount) {
           let matchingApp: BankApp | undefined;
           
-          console.log('BankDeepLinkButton: User bank account:', {
-            bankCode: currentUser.bankAccount.bankCode,
-            bankName: currentUser.bankAccount.bankName
-          });
           
           // Try to match by bank code first (more reliable)
           if (currentUser.bankAccount.bankCode) {
             matchingApp = data.apps.find(app => 
               app.appId.toLowerCase() === currentUser.bankAccount.bankCode.toLowerCase()
             );
-            console.log('BankDeepLinkButton: Match by bank code:', matchingApp?.appName || 'Not found');
           }
           
           // If no match by bank code, try to match by bank name
@@ -71,7 +62,6 @@ export function BankDeepLinkButton() {
               app.bankName.toLowerCase().includes(currentUser.bankAccount.bankName.toLowerCase()) ||
               currentUser.bankAccount.bankName.toLowerCase().includes(app.bankName.toLowerCase())
             );
-            console.log('BankDeepLinkButton: Match by bank name:', matchingApp?.appName || 'Not found');
           }
           
           setUserBankApp(matchingApp || null);

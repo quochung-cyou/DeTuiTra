@@ -37,30 +37,21 @@ export function SplitSection({
   const distributeWithCurrentUserPaying = (selectedParticipantIds: string[]) => {
     if (!isAmountValid || !currentUserId) return;
     
-    console.log("distributeWithCurrentUserPaying - Before conversion:", {
-      amount,
-      currencyCode: currency?.code,
-      convertedAmount
-    });
     
     // Use converted amount for foreign currency
     let totalAmount = parseInt(amount);
     
     // If we have a foreign currency but no conversion rate yet, don't proceed
     if (currency?.code !== "VND" && convertedAmount === null) {
-      console.log("Cannot distribute yet - waiting for conversion rate");
       return;
     }
     
     // Use converted amount if available and not VND
     if (currency?.code !== "VND" && convertedAmount) {
-      console.log("Using converted amount for foreign currency:", convertedAmount);
       totalAmount = convertedAmount;
     } else {
-      console.log("Using original amount (VND or no conversion):", totalAmount);
     }
     
-    console.log("Final amount for distribution:", totalAmount);
     
     const participantCount = selectedParticipantIds.length;
     

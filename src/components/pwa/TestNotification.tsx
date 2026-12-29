@@ -26,7 +26,7 @@ export function TestNotification({
       const hasPermission = await isPushNotificationPermitted();
       
       if (!hasPermission) {
-        alert("Please enable notifications first to test this feature.");
+        alert("Hãy bật thông báo trước khi thử tính năng này.");
         return;
       }
       

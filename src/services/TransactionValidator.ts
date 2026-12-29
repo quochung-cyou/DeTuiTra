@@ -36,19 +36,19 @@ export class TransactionValidator {
    */
   private validateStructure(parsedContent: any): void {
     if (!parsedContent.desc) {
-      throw new Error('Missing "desc" field in LLM response');
+      throw new Error('AI trả về thiếu mô tả giao dịch');
     }
     
     if (typeof parsedContent.totalAmount !== 'number' || parsedContent.totalAmount <= 0) {
-      throw new Error('Invalid "totalAmount" in LLM response: Must be a positive number');
+      throw new Error('AI trả về số tiền không hợp lệ (phải là số dương)');
     }
     
     if (!parsedContent.payer) {
-      throw new Error('Missing "payer" field in LLM response');
+      throw new Error('AI trả về thiếu người trả');
     }
     
     if (!parsedContent.users || typeof parsedContent.users !== 'object') {
-      throw new Error('Missing or invalid "users" field in LLM response');
+      throw new Error('AI trả về thiếu danh sách người chia');
     }
   }
   
@@ -61,14 +61,14 @@ export class TransactionValidator {
     const payerExists = this.members.some(m => m.id === parsedContent.payer);
     
     if (!payerExists) {
-      throw new Error(`Payer with ID "${parsedContent.payer}" not found in fund members list`);
+      throw new Error(`Người trả "${parsedContent.payer}" không thuộc quỹ này`);
     }
     
     // Check if all user IDs in the users object exist in members list
     for (const userId in parsedContent.users) {
       const userExists = this.members.some(m => m.id === userId);
       if (!userExists) {
-        throw new Error(`User with ID "${userId}" not found in fund members list`);
+        throw new Error(`Người dùng "${userId}" không thuộc quỹ này`);
       }
     }
   }
@@ -93,7 +93,6 @@ export class TransactionValidator {
     );
 
     // Log the total for debugging
-    console.log('Total splits:', totalSplits);
     
     // Ensure totalSplits is treated as a number
     const totalSplitsNum = Number(totalSplits);
@@ -176,7 +175,6 @@ export class TransactionValidator {
         .trim();
       
       // For debugging
-      console.log('Attempting to parse JSON:', sanitizedJson.substring(0, 100) + '...');
       
       return JSON.parse(sanitizedJson);
     } catch (e) {
@@ -188,13 +186,12 @@ export class TransactionValidator {
           // Attempt to fix a truncated JSON by adding a closing brace
           const fixedJson = jsonContent + '}';
           const parsedContent = JSON.parse(fixedJson);
-          console.log('Successfully parsed truncated JSON after fix');
           return parsedContent;
         } catch (e2) {
-          throw new Error(`Failed to parse truncated JSON response: ${e instanceof Error ? e.message : 'Unknown error'}`);
+          throw new Error(`Không đọc được phản hồi AI (bị cắt ngắn): ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
         }
       } else {
-        throw new Error(`Failed to parse JSON response: ${e instanceof Error ? e.message : 'Unknown error'}. Received: ${jsonContent.substring(0, 200)}...`);
+        throw new Error(`Không đọc được phản hồi AI: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
       }
     }
   }

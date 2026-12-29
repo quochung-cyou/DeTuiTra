@@ -22,6 +22,7 @@ export interface Fund {
   createdBy: string;
   updatedAt?: number; // Optional timestamp for updates
   currency?: string; // Optional currency code
+  budget?: number; // Optional monthly spending limit in VND (0/undefined = none)
   isArchived?: boolean; // Optional flag to archive funds
   aiApiKeys?: AIApiKey[]; // Array of AI API keys for the fund
   aiUsageStats?: AIUsageStats; // AI usage statistics for the fund

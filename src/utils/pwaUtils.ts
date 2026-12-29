@@ -104,7 +104,6 @@ export const subscribeToPushNotifications = async () => {
       applicationServerKey
     });
     
-    console.log('Push notification subscription:', subscription);
     
     // In a real app, you would send this subscription to your server
     // await sendSubscriptionToServer(subscription);
@@ -126,8 +125,8 @@ export const sendTestPushNotification = async () => {
     const registration = await navigator.serviceWorker.ready;
     
     // This is just for testing - in a real app, notifications would come from your server
-    registration.showNotification('Welcome to Để Tui Trả!', {
-      body: 'Thank you for enabling notifications. You will now receive updates on your transactions.',
+    registration.showNotification('Chào mừng đến với Để Tui Trả!', {
+      body: 'Cảm ơn bạn đã bật thông báo. Bạn sẽ nhận được cập nhật về các giao dịch.',
       icon: '/logo.png',
       badge: '/logo.png',
       vibrate: [100, 50, 100],

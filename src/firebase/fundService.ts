@@ -211,7 +211,7 @@ export const addFundMember = async (fundId: string, userId: string): Promise<voi
     const fundDoc = await getDoc(fundRef);
     
     if (!fundDoc.exists()) {
-      throw new Error('Fund not found');
+      throw new Error('Không tìm thấy quỹ');
     }
     
     const fundData = fundDoc.data();
@@ -263,7 +263,7 @@ export const removeFundMember = async (fundId: string, userId: string): Promise<
     const fundDoc = await getDoc(fundRef);
     
     if (!fundDoc.exists()) {
-      throw new Error('Fund not found');
+      throw new Error('Không tìm thấy quỹ');
     }
     
     const fundData = fundDoc.data();

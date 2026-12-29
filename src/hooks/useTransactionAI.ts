@@ -38,7 +38,6 @@ export const useTransactionAI = ({
         currentUserId
       );
       
-      console.log("AI results received:", result);
       
       // Update form with results
       onAIResult(result);
@@ -89,7 +88,6 @@ export const useTransactionAI = ({
     }
     
     setIsReprocessingAI(true);
-    console.log("Re-running AI with prompt:", prompt);
     
     try {
       await processAIPrompt(prompt, currentUserId);

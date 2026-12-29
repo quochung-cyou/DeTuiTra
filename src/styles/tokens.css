@@ -1,0 +1,56 @@
+/* Design tokens. Change the look of the whole app here (HSL triplets consumed by tailwind.config.ts). */
+@layer base {
+  :root {
+    /* Warm cream canvas, white cards, soft grey fills, ink text, electric-blue primary */
+    --background: 42 24% 96%;
+    --foreground: 30 12% 8%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 30 12% 8%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 30 12% 8%;
+
+    --primary: 240 86% 50%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 40 14% 94%;
+    --secondary-foreground: 30 12% 8%;
+
+    --muted: 40 14% 94%;
+    --muted-foreground: 30 6% 42%;
+
+    --accent: 40 14% 92%;
+    --accent-foreground: 30 12% 8%;
+
+    --destructive: 6 78% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 152 60% 32%;
+
+    --border: 40 12% 88%;
+    --input: 40 14% 94%;
+    --ring: 240 86% 50%;
+
+    --radius: 1rem;
+
+    /* pastel tints used for icon tiles / category blocks */
+    --tint-yellow: 44 94% 71%;
+    --tint-green: 78 62% 80%;
+    --tint-pink: 12 70% 86%;
+    --tint-blue: 225 90% 90%;
+    --tint-violet: 262 80% 90%;
+    --tint-peach: 28 90% 84%;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+
+    font-family: "Plus Jakarta Sans Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+}
