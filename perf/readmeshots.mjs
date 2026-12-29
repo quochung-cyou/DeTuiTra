@@ -7,14 +7,14 @@ const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile
 // the live rate service is stubbed so the shots show a stable foreign-currency example
 await ctx.route('**/hexarate.paikama.co/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { mid: 25000, rate: 25000, value: 25000 }, rate: 25000, mid: 25000 }) }));
 const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('PAGE ERROR:', String(e).slice(0, 300)));
 const shot = async (n) => { await page.waitForTimeout(900); await page.screenshot({ path: `${OUT}/${n}.png` }); console.log('saved', n); };
 await page.goto(BASE + '/login'); await page.waitForTimeout(1200); await shot('01-login');
 await page.fill('input[type=email]', 'bench@test.dev'); await page.fill('input[type=password]', 'benchpass123'); await page.keyboard.press('Enter');
 await page.waitForURL('**/dashboard', { timeout: 30000 }); await page.waitForTimeout(2500); await shot('02-home');
 await page.goto(BASE + '/funds/fund-1'); await page.waitForTimeout(3000); await shot('03-fund');
-for (const [n, t] of [['04-balances', /Số dư|Khoản nợ/], ['05-stats', /Thống kê|Tổng quan/]]) {
-  const el = page.getByRole('tab', { name: t }).first(); if (await el.count()) { await el.tap(); await shot(n); }
-}
+await page.getByRole('tab', { name: 'Giao dịch' }).first().tap(); await shot('04-transactions');
+await page.getByRole('tab', { name: 'Thống kê' }).first().tap(); await shot('05-stats');
 await page.goto(BASE + '/funds/fund-1'); await page.waitForTimeout(2500);
 const form = page.locator('.transaction-form-content');
 await page.getByRole('button', { name: /Thêm giao dịch/ }).first().tap(); await page.waitForTimeout(800);

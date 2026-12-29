@@ -27,16 +27,21 @@ To address this, I've developed a product aimed at simplifying the process of re
 
 ## Demo Image
 
-![alt text](image-7.png)
-![alt text](image-8.png)
+Mobile screens (390 × 844). Home, fund page (Số dư with the latest transactions, Giao dịch, Thống kê), add a transaction (Chia đều and Tùy chỉnh), pay someone back with suggested amounts, account.
 
-![alt text](image-1.png)
-![alt text](image-2.png)
-![alt text](image-3.png)
+| Đăng nhập | Trang chủ | Quỹ: Số dư |
+| --- | --- | --- |
+| ![Login](docs/screens/01-login.png) | ![Home](docs/screens/02-home.png) | ![Fund](docs/screens/03-fund.png) |
 
-![alt text](image-4.png)
-![alt text](image-5.png)
-![alt text](image-6.png)
+| Giao dịch | Thống kê | Chia đều |
+| --- | --- | --- |
+| ![Transactions](docs/screens/04-transactions.png) | ![Stats](docs/screens/05-stats.png) | ![Even split](docs/screens/06-add-even.png) |
+
+| Tùy chỉnh | Kết quả chia | Trả tiền | Tài khoản |
+| --- | --- | --- | --- |
+| ![Custom split](docs/screens/07-add-custom.png) | ![Split result](docs/screens/08-add-custom-result.png) | ![Pay back](docs/screens/09-return-money.png) | ![Profile](docs/screens/10-profile.png) |
+
+Regenerate them with `node perf/readmeshots.mjs <baseUrl> docs/screens` (needs the emulator seed, see `perf/`).
 
 ## 📋 Table of Contents
 
@@ -117,7 +122,10 @@ The application architecture follows a modern client-side approach with Firebase
 
 ### Transaction Tracking
 - Add, edit, delete transactions
-- Split expenses among members
+- Two split flows: **Chia đều** (type the total, tick who is in, optional "phần" weights) and **Tùy chỉnh** (per-person role Nợ tiền / Được trả, per-person currency, quick-number buttons, your own line auto-balances or is set by hand, balance check)
+- Pay someone back with suggested amounts taken from the balances
+- Fund page: Số dư with the latest transactions, Giao dịch, Thống kê, Ghi chú
+- Failed save scrolls to and highlights the field to fix
 - Natural language processing for Vietnamese expense descriptions
 - Multiple transaction categorization options
 
@@ -131,6 +139,8 @@ The application architecture follows a modern client-side approach with Firebase
 - Responsive design for all devices
 - Touch-friendly controls
 - Optimized input mechanisms for mobile
+- Installable PWA that checks for a new build on focus / reconnect / every 15 min and reloads smoothly, then shows the new version and date
+- Soft UI sounds and vibration (coin chime on a saved transaction), switchable in the account sheet
 
 ## 🚀 Installation
 

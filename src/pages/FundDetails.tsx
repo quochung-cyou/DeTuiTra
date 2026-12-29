@@ -12,6 +12,7 @@ import { QuickActions } from "@/components/funds/details/QuickActions";
 import { CategoryFilter } from "@/components/funds/details/CategoryFilter";
 import { BudgetCard } from "@/components/funds/details/BudgetCard";
 import { StatsTab } from "@/components/funds/details/StatsTab";
+import { RecentTransactions } from "@/components/funds/details/RecentTransactions";
 import { TransactionFilters, type DateRange } from "@/components/funds/details/TransactionFilters";
 import { useFundPage } from "@/hooks/useFundPage";
 
@@ -21,7 +22,7 @@ const FundNotesTab = lazy(() => import("@/components/notes/FundNotesTab").then((
 export default function FundDetails() {
   const { id } = useParams();
   const { fund, fundTx, balances, stats, myBalance, loaded } = useFundPage(id);
-  const [tab, setTab] = useState("transactions");
+  const [tab, setTab] = useState("balances");
   const [query, setQuery] = useState("");
   const [range, setRange] = useState<DateRange>(undefined);
   const [category, setCategory] = useState<string | undefined>();
@@ -44,8 +45,8 @@ export default function FundDetails() {
         <div className="min-w-0">
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList>
-              <TabsTrigger value="transactions">Giao dịch</TabsTrigger>
               <TabsTrigger value="balances">Số dư</TabsTrigger>
+              <TabsTrigger value="transactions">Giao dịch</TabsTrigger>
               <TabsTrigger value="stats">Thống kê</TabsTrigger>
               <TabsTrigger value="notes">Ghi chú</TabsTrigger>
             </TabsList>
@@ -54,7 +55,10 @@ export default function FundDetails() {
             {tab === "transactions" && <CategoryFilter transactions={fundTx} value={category} onChange={setCategory} />}
 
             <TabsContent value="transactions"><TransactionList fund={fund} searchQuery={query} dateRange={range} category={category} /></TabsContent>
-            <TabsContent value="balances"><BalancesTab fund={fund} balances={balances} query={query} range={range} /></TabsContent>
+            <TabsContent value="balances" className="space-y-6">
+              <BalancesTab fund={fund} balances={balances} query={query} range={range} />
+              <RecentTransactions transactions={fundTx} onOpenAll={() => setTab("transactions")} />
+            </TabsContent>
             <TabsContent value="stats"><StatsTab members={fund.members.length} transactions={fundTx} balances={balances} stats={stats} loaded={loaded} /></TabsContent>
             <TabsContent value="notes"><Suspense fallback={<div className="h-40" />}><FundNotesTab fund={fund} /></Suspense></TabsContent>
           </Tabs>
