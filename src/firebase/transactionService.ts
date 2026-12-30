@@ -1,5 +1,5 @@
 import { db } from './config';
-import { type DocumentData, collection, doc, onSnapshot, writeBatch, setDoc, updateDoc, deleteDoc, addDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { type DocumentData, collection, doc, onSnapshot, writeBatch, setDoc, updateDoc, deleteDoc,  getDoc, getDocs, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Transaction } from '@/types';
 import { deltaOf, mergeDelta, parseStats } from '@/utils/fundStats';
 import { fundStatsRef, stageStatsUpdate } from './fundStatsWrite';

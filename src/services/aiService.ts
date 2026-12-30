@@ -1,9 +1,8 @@
 
 import { Fund, User, AIApiKey, AIUsageStats } from "@/types";
-import { doc, getDoc, updateDoc, Timestamp, setDoc, increment } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/firebase/config';
-import { v4 as uuidv4 } from 'uuid';
-import { TransactionFormValidator, ValidationError } from './TransactionFormValidator';
+import { TransactionFormValidator } from './TransactionFormValidator';
 import { generateTransactionParserPrompt } from '@/prompts/transactionParser';
 import { callGemini, discoverGeminiModels } from './geminiModels';
 

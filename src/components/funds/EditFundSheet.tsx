@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/context/AppContext";
-import { useState, ReactNode, useEffect } from "react";
+import { useState, ReactNode } from "react";
 import { Fund, AIApiKey } from "@/types";
 import { toast } from "sonner";
 import { CheckIcon, PlusIcon, Trash2Icon, EyeIcon, EyeOffIcon } from "lucide-react";

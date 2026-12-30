@@ -5,14 +5,13 @@ import {
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { Transaction } from "@/types";
 import { 
-  format, startOfDay, endOfDay, eachDayOfInterval, subDays, 
-  isWithinInterval
-} from "date-fns";
+  format,   eachDayOfInterval, subDays 
+ } from "date-fns";
 import { vi } from "date-fns/locale";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingDown } from "lucide-react";
 import { formatCompactCurrency, formatCurrency } from "./utils";
-import { calculateDailyExpenses, calculateTransactionAmount } from "@/utils/transactionUtils";
+import { calculateDailyExpenses } from "@/utils/transactionUtils";
 
 export function DailySpendingChart({ 
   transactions, 

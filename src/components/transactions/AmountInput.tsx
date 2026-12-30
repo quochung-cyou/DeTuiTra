@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PRESET_AMOUNTS, ZERO_ADDITIONS } from "@/constants/transactionConstants";
-import { formatAmountForDisplay, addZerosToAmount } from "@/utils/transactionUtils";
+import { formatAmountForDisplay } from "@/utils/transactionUtils";
 import { numberToVietnameseText } from "@/lib/utils";
 
 export interface AmountInputProps {

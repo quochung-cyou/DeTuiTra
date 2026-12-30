@@ -1,6 +1,6 @@
 import React from "react";
 import { AnimatedCard } from "@/components/ui/feature-block-animated-card";
-import { LightbulbIcon, ArrowRightIcon, CoinsIcon, WalletIcon, ArrowLeftRightIcon, ReceiptIcon } from "lucide-react";
+import { ArrowRightIcon, CoinsIcon, WalletIcon, ArrowLeftRightIcon } from "lucide-react";
 
 interface FundInfoCardProps {
   className?: string;

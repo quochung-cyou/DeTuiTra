@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { getUserNotifications, markNotificationAsRead, Notification } from '@/firebase/messagingService';
+import { getUserNotifications } from '@/firebase/messagingService';
 
 interface NotificationInitializerProps {
   pollingInterval?: number; // How often to check for new notifications (in ms)

@@ -1,6 +1,6 @@
 import { Note } from "@/types";
 import { Button } from "@/components/ui/button";
-import { Copy, X, Pencil, Clock } from "lucide-react";
+import { Copy,  Pencil, Clock } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";

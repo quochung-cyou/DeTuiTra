@@ -1,7 +1,7 @@
 import { Note } from "@/types";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Copy, Trash2, Eye, Clock } from "lucide-react";
+import { Copy, Trash2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { useApp } from "@/context/AppContext";

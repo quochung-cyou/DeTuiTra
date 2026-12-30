@@ -1,6 +1,6 @@
 import { db } from './config';
-import { collection, doc, onSnapshot, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp, DocumentReference, DocumentData } from 'firebase/firestore';
-import { Fund, User } from '@/types';
+import { collection, doc, onSnapshot, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { Fund } from '@/types';
 
 // Collection reference
 const FUNDS_COLLECTION = 'funds';

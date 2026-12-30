@@ -1,4 +1,3 @@
-import { TransactionValidator } from "./TransactionValidator";
 import { User } from "@/types";
 
 /**

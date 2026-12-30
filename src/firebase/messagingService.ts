@@ -1,6 +1,5 @@
-import { doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, orderBy, Timestamp, onSnapshot, collectionGroup, writeBatch, arrayUnion, limit } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, orderBy,  onSnapshot,   arrayUnion, limit } from 'firebase/firestore';
 import { db } from './config';
-import { User } from '@/types';
 import { getUserById } from './userService';
 import { formatCurrency } from '@/lib/utils';
 

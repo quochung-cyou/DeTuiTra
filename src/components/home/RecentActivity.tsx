@@ -2,7 +2,6 @@ import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 import { Link } from "react-router-dom";
 import { FundIcon, formatVND } from "@/components/app";
-import { useApp } from "@/context/AppContext";
 import { useShortNames } from "@/hooks/useShortNames";
 import type { Fund } from "@/types";
 import type { LastTx } from "@/utils/fundStats";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evenSplitAmongParticipants, resolveCustom, sharesFromSplits, splitsFromEntries } from "./splitExplain";
+import { evenSplitAmongParticipants, resolveCustom,  splitsFromEntries } from "./splitExplain";
 
 const ids = ["me", "a", "b", "c", "d", "e"];
 
