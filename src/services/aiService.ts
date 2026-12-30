@@ -131,7 +131,7 @@ export const updateAIUsageStats = async (fundId: string, increment: number = 1):
     const now = new Date();
     const today = now.toISOString().split('T')[0]; // YYYY-MM-DD format
 
-    let usageStats: AIUsageStats = fund.aiUsageStats || {
+    const usageStats: AIUsageStats = fund.aiUsageStats || {
       lastUpdated: Date.now(),
       todayCalls: 0,
       todayDate: today,
@@ -454,6 +454,7 @@ export const parseTransactionWithLLM = async (
  * @param jsonContent Raw JSON string from LLM
  * @returns Parsed JSON object
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untrusted JSON from the model
 function parseJsonContent(jsonContent: string): any {
   try {
     // Try to sanitize the JSON string before parsing

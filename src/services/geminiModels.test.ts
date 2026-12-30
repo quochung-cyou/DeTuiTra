@@ -30,15 +30,16 @@ describe("rankModels", () => {
   });
 });
 
+type Body = { systemInstruction: { parts: { text: string }[] }; generationConfig: { thinkingConfig?: { thinkingBudget: number } } };
 describe("request body", () => {
   const m = (id: string) => ({ id, name: id, provider: "google" as const, apiEndpoint: "", maxTokens: 8192, isAvailable: true, description: "" });
   it("uses systemInstruction and no thinkingBudget for 3+", () => {
-    const b = geminiBody(m("gemini-3-flash-preview"), "sys", "hi") as any;
+    const b = geminiBody(m("gemini-3-flash-preview"), "sys", "hi") as Body;
     expect(b.systemInstruction.parts[0].text).toBe("sys");
     expect(b.generationConfig.thinkingConfig).toBeUndefined();
   });
   it("keeps the 2.5 shape", () => {
-    const b = geminiBody(m("gemini-2.5-flash"), "sys", "hi") as any;
+    const b = geminiBody(m("gemini-2.5-flash"), "sys", "hi") as Body;
     expect(b.generationConfig.thinkingConfig.thinkingBudget).toBe(0);
   });
 });

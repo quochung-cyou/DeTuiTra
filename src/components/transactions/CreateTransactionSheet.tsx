@@ -109,7 +109,6 @@ export function CreateTransactionSheet({ fund, children, initialData, openSheet,
 
             {split.mode === "even" && (
               <div data-field="amount">
-                {/* @ts-ignore - TypeScript is having issues with the props */}
                 <AmountInput
                   amount={formData.amount} handleAmountChange={form.handleAmountChange} setPresetAmount={form.setPresetAmount}
                   addZeros={form.addZeros} onCurrencyChange={form.handleCurrencyChange} currency={formData.currency} rate={rate}
@@ -118,7 +117,6 @@ export function CreateTransactionSheet({ fund, children, initialData, openSheet,
             )}
             {split.mode === "custom" && splitSection}
 
-            {/* @ts-ignore - TypeScript is having issues with the props */}
             <DescriptionInput description={formData.description} setDescription={setDescription} validateForm={validateForm} error={descriptionError} />
             <CategoryPicker value={category} onChange={setCategory} suggested={suggestedCategory} />
             {split.mode === "even" && splitSection}

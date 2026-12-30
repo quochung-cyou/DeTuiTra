@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- this class validates untrusted JSON produced by an LLM */
 import { User } from "@/types";
 import { LLMTransactionResponse } from "./aiService";
 

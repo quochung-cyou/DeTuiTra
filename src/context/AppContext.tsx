@@ -526,10 +526,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let hasRestoredFromCache = false;
     
     // Handle redirect result from mobile Google sign-in
-    handleRedirectResult().then((result) => {
-      if (result) {
-      }
-    }).catch((error) => {
+    handleRedirectResult().catch((error) => {
       console.error('AppContext: Error handling redirect result:', error);
     });
     
@@ -703,14 +700,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   
   // Functions are re-created every render; expose stable wrappers that always call the latest version,
   // so the context value only changes when real state changes (not on every provider render).
-  const latest = useRef<any>({});
+  const latest = useRef<Record<string, (...args: unknown[]) => unknown>>({});
   latest.current = {
     login, loginWithEmail, registerWithEmail, logout, createFund, updateFund, createTransaction,
     deleteTransaction: deleteTransactionById, findUserByEmail, addMemberByEmail, refreshCurrentUser,
     deleteFund, loadFundTransactions, getFundById: fetchFundById,
   };
   const stable = useMemo(() => {
-    const w = (k: string) => (...args: any[]) => latest.current[k](...args);
+    const w = (k: string) => (...args: unknown[]) => latest.current[k](...args);
     return {
       login: w('login') as AppContextType['login'],
       loginWithEmail: w('loginWithEmail') as AppContextType['loginWithEmail'],

@@ -63,7 +63,7 @@ export const auth = getAuth(app);
 let analytics: unknown;
 if (typeof window !== 'undefined' && import.meta.env.PROD) {
   const load = () => import('firebase/analytics').then(({ getAnalytics }) => { analytics = getAnalytics(app); }).catch(() => {});
-  const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => void);
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
   window.addEventListener('load', () => (ric ? ric(load, { timeout: 8000 }) : setTimeout(load, 4000)), { once: true });
 }
 export { analytics };

@@ -13,7 +13,7 @@ try {
   }
   // Not signed in yet: warm the post-login chunks while the user types credentials
   else if (location.pathname === '/login') {
-    const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => void);
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
     const warm = () => { import('./components/layout/AppLayout'); import('./pages/Dashboard'); };
     if (ric) ric(warm, { timeout: 4000 }); else setTimeout(warm, 2000);
   }

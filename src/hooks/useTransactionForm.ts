@@ -171,7 +171,7 @@ export const useTransactionForm = ({
   const handleUpdateSplit = useCallback((userId: string, value: number) => {
     // If we're using a foreign currency and have a conversion rate,
     // we need to adjust the split value based on the conversion rate
-    let splitAmount = value;
+    const splitAmount = value;
     
     // No need to adjust the value as it's already in the correct currency
     // The conversion is handled at the transaction creation level

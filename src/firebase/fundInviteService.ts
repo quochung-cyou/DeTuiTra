@@ -1,5 +1,5 @@
 import {
-  arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc,
+  arrayUnion, collection, type DocumentData, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc,
   where, writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from './config';
@@ -34,7 +34,7 @@ export const newToken = (): string => {
 
 export const inviteUrl = (token: string): string => `${window.location.origin}/join/${token}`;
 
-const fromDoc = (token: string, d: Record<string, any>): FundInvite => ({
+const fromDoc = (token: string, d: DocumentData): FundInvite => ({
   token, fundId: d.fundId, fundName: d.fundName ?? '', createdBy: d.createdBy, createdByName: d.createdByName ?? '',
   expiresAt: (d.expiresAt as Timestamp).toDate(), maxUses: d.maxUses, uses: d.uses ?? 0, revoked: !!d.revoked,
 });

@@ -16,7 +16,7 @@ export function LoginPage({ noRedirect = false }: LoginPageProps) {
 
   // Get the redirect path from stored session or location state or default to dashboard
   const from = sessionStorage.getItem('redirectPath') || 
-               (location.state as any)?.from || 
+               (location.state as { from?: string } | null)?.from || 
                "/dashboard";
 
   // Only redirect if user is authenticated, auth loading has completed, and we're not suppressing redirects

@@ -80,7 +80,7 @@ export const createNotification = async (
  * @param userId User ID
  * @returns Array of notifications
  */
-export const getUserNotifications = async (userId: string): Promise<any[]> => {
+export const getUserNotifications = async (userId: string): Promise<AnyNotification[]> => {
   try {
     // First, get all funds the user is a member of
     const fundsRef = collection(db, 'funds');
@@ -94,7 +94,7 @@ export const getUserNotifications = async (userId: string): Promise<any[]> => {
     const fundIds = fundsSnapshot.docs.map(doc => doc.id);
     
     // Get notifications from each fund
-    const allNotifications: any[] = [];
+    const allNotifications: AnyNotification[] = [];
     
     for (const fundId of fundIds) {
       try {
@@ -290,6 +290,10 @@ export const sendTransactionNotification = async (
   }
 };
 
+// notification docs are written by several senders, so extra fields are allowed
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyNotification = Record<string, any>;
+
 // Export notification interface for use in other components
 export interface Notification {
   id: string;
@@ -297,7 +301,7 @@ export interface Notification {
   body: string;
   icon?: string;
   clickAction?: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   read: boolean;
   createdAt: number | Date;
   readAt?: number;
@@ -386,7 +390,7 @@ export const unsubscribeFromAllNotifications = () => {
 export const subscribeToFundNotifications = (
   fundIds: string[],
   since: number,
-  onNew: (notification: any) => void
+  onNew: (notification: AnyNotification) => void
 ): (() => void) => {
   const unsubs = fundIds.map((fundId) => {
     const q = query(

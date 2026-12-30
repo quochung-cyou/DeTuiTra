@@ -13,7 +13,7 @@ export const isPushNotificationSupported = () => {
  */
 export const isPWAInstalled = () => {
   return window.matchMedia('(display-mode: standalone)').matches || 
-         (window.navigator as any).standalone === true;
+         (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 };
 
 /**
@@ -77,7 +77,7 @@ export const registerServiceWorker = (): Promise<ServiceWorkerRegistration | nul
         });
     };
     const whenIdle = () => {
-      const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => void);
+      const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
       if (ric) ric(register, { timeout: 5000 });
       else setTimeout(register, 2000);
     };

@@ -1,162 +1,83 @@
 import { useState, useEffect } from 'react';
+import { Download, Share, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const DISMISS_KEY = 'detuitra.installAsk';
+const SNOOZE_MS = 14 * 86_400_000;
+const isSnoozed = () => Date.now() - Number(localStorage.getItem(DISMISS_KEY) || 0) < SNOOZE_MS;
+const isBusy = () => !!document.querySelector('[role=dialog][data-state=open]');
+
+/**
+ * "Install the app" as a slim pill near the bottom (never a full-screen overlay): Android gets one Cài button,
+ * iOS gets the two-step hint. Hidden while a sheet is open, and snoozed for 14 days after "x".
+ */
 export function InstallPWAPrompt() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [wanted, setWanted] = useState(false);
+  const [quiet, setQuiet] = useState(false);
   const [isIOSDevice, setIsIOSDevice] = useState(false);
-  const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
-    // Check if it's an iOS device
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as unknown as { MSStream?: unknown }).MSStream;
     setIsIOSDevice(isIOS);
+    const installed = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (installed || isSnoozed()) return;
 
-    // Check if already installed
-    const isInstalled = window.matchMedia('(display-mode: standalone)').matches || 
-                        (window.navigator as any).standalone === true;
-
-    // Don't show prompt if already installed
-    if (isInstalled) return;
-
-    // Store the install prompt event
-    const handleBeforeInstallPrompt = (e: Event) => {
+    const onPrompt = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
-      setIsVisible(true);
+      setWanted(true);
     };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-    // Check if we should show iOS instructions
-    if (isIOS && !isInstalled) {
-      const visited = localStorage.getItem('iosInstallPromptShown');
-      if (!visited) {
-        setIsVisible(true);
-      }
-    }
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    if (isIOS) setWanted(true);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
-  // Auto-dismiss after 15 seconds with fade-out animation
+  // appear after a calm moment, and step aside whenever a sheet opens
   useEffect(() => {
-    if (!isVisible) return;
-    
-    const fadeTimer = setTimeout(() => {
-      setIsFadingOut(true);
-    }, 12000);
-    
-    const removeTimer = setTimeout(() => {
-      setIsVisible(false);
-      setIsFadingOut(false);
-    }, 15000);
-    
-    return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(removeTimer);
-    };
-  }, [isVisible]);
+    if (!wanted) return;
+    const start = Date.now();
+    const id = setInterval(() => setQuiet(Date.now() - start > 8000 && !isBusy()), 1000);
+    return () => clearInterval(id);
+  }, [wanted]);
 
-  const handleInstall = async () => {
+  const dismiss = () => {
+    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    setWanted(false);
+  };
+
+  const install = async () => {
     if (!installPrompt) return;
-    
     try {
       await installPrompt.prompt();
-      const choiceResult = await installPrompt.userChoice;
-      
-      if (choiceResult.outcome === 'accepted') {
-      } else {
-      }
-      
-      setInstallPrompt(null);
-      setIsVisible(false);
+      await installPrompt.userChoice;
     } catch (error) {
       console.error('Lỗi trong quá trình cài đặt:', error);
     }
+    setInstallPrompt(null);
+    setWanted(false);
   };
 
-  const handleDismiss = () => {
-    setIsFadingOut(true);
-    setTimeout(() => {
-      setIsVisible(false);
-      setIsFadingOut(false);
-      
-      // For iOS, remember that we've shown the prompt
-      if (isIOSDevice) {
-        localStorage.setItem('iosInstallPromptShown', 'true');
-      }
-    }, 300);
-  };
-
-  if (!isVisible) return null;
+  if (!wanted || !quiet) return null;
+  if (!isIOSDevice && !installPrompt) return null;
 
   return (
-    <>
-      {/* Overlay with blur effect */}
-      <div 
-        className={`fixed inset-0 bg-background/80 backdrop-blur-sm z-40 transition-opacity duration-300 ${isFadingOut ? 'opacity-0' : 'opacity-100'}`}
-        onClick={handleDismiss}
-        aria-hidden="true"
-      />
-      
-      {/* Prompt card positioned at the top center */}
-      <div className={`fixed inset-x-0 top-0 z-50 p-4 flex justify-center items-start transition-opacity duration-300 ${isFadingOut ? 'opacity-0' : 'opacity-100'}`}>
-        <Card className="w-full max-w-md shadow-lg border-primary/10 animate-in fade-in-50 slide-in-from-top-5 duration-300">
-          <CardHeader className="space-y-1">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xl font-semibold">
-                Cài đặt Ứng dụng Để Tui Trả
-              </CardTitle>
-              <Button variant="ghost" size="icon" onClick={handleDismiss} className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive">
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <CardDescription>
-              {isIOSDevice 
-                ? 'Cài đặt ứng dụng này trên thiết bị iOS của bạn để có trải nghiệm tốt hơn'
-                : 'Cài đặt ứng dụng này trên thiết bị của bạn để truy cập nhanh hơn và có trải nghiệm tốt hơn'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isIOSDevice ? (
-              <div className="space-y-2 text-sm">
-                <p>Để cài đặt trên thiết bị iOS của bạn:</p>
-                <ol className="list-decimal pl-5 space-y-1">
-                  <li>Nhấn vào biểu tượng chia sẻ <span className="inline-block px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded">􀈂</span> ở cuối màn hình</li>
-                  <li>Cuộn xuống và nhấn <strong>"Thêm vào Màn hình chính"</strong></li>
-                  <li>Nhấn <strong>"Thêm"</strong> ở góc trên bên phải</li>
-                </ol>
-              </div>
-            ) : (
-              <p className="text-sm">
-                Cài đặt ứng dụng này trên thiết bị của bạn để sử dụng ngay cả khi bạn ngoại tuyến.
-                Ứng dụng sẽ không chiếm nhiều dung lượng và bạn có thể gỡ cài đặt bất cứ lúc nào.
-              </p>
-            )}
-          </CardContent>
-          <CardFooter className="flex justify-between">
-            <Button variant="outline" onClick={handleDismiss}>
-              Để sau
-            </Button>
-            {!isIOSDevice && installPrompt && (
-              <Button onClick={handleInstall} className="gap-2">
-                Cài đặt ngay
-                <Download className="h-4 w-4" />
-              </Button>
-            )}
-          </CardFooter>
-        </Card>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[40] mx-auto w-full max-w-md px-4">
+      <div role="status" className="pointer-events-auto flex items-center gap-3 rounded-[24px] bg-foreground py-2.5 pl-4 pr-2 text-background shadow-float animate-in fade-in-50 slide-in-from-bottom-3 duration-300">
+        {isIOSDevice ? <Share className="h-4 w-4 shrink-0" aria-hidden /> : <Download className="h-4 w-4 shrink-0" aria-hidden />}
+        <p className="min-w-0 flex-1 text-[13px] leading-snug">
+          {isIOSDevice ? <>Cài app: chạm <b>Chia sẻ</b> rồi <b>Thêm vào Màn hình chính</b>.</> : "Cài Để Tui Trả để mở nhanh, dùng cả khi mất mạng."}
+        </p>
+        {!isIOSDevice && <Button size="sm" variant="secondary" className="h-8 shrink-0 rounded-full px-4" onClick={install}>Cài</Button>}
+        <button type="button" aria-label="Để sau" onClick={dismiss} className="press grid h-8 w-8 shrink-0 place-items-center rounded-full text-background/70 hover:bg-background/10">
+          <X className="h-4 w-4" />
+        </button>
       </div>
-    </>
+    </div>
   );
 }

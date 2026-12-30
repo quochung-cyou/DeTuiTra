@@ -1,5 +1,5 @@
 import { db } from './config';
-import { collection, doc, onSnapshot, writeBatch, setDoc, updateDoc, deleteDoc, addDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { type DocumentData, collection, doc, onSnapshot, writeBatch, setDoc, updateDoc, deleteDoc, addDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Transaction } from '@/types';
 import { deltaOf, mergeDelta, parseStats } from '@/utils/fundStats';
 import { fundStatsRef, stageStatsUpdate } from './fundStatsWrite';
@@ -92,7 +92,7 @@ export const createTransaction = async (
   return created;
 };
 
-const mapTransactionDoc = (d: { id: string; data: (o?: any) => any }): Transaction => {
+const mapTransactionDoc = (d: { id: string; data: (o?: { serverTimestamps?: 'estimate' | 'previous' | 'none' }) => DocumentData }): Transaction => {
   const data = d.data({ serverTimestamps: 'estimate' });
   let createdAt = Date.now();
   if (data.createdAt instanceof Timestamp) createdAt = data.createdAt.toMillis();

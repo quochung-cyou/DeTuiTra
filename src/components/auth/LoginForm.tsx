@@ -15,13 +15,13 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   
-  const from = (location.state as any)?.from || "/dashboard";
+  const from = (location.state as { from?: string } | null)?.from || "/dashboard";
 
   const handleGoogleLogin = async () => {
     try {
       await login();
       navigate(from, { replace: true });
-    } catch (err) {}
+    } catch { /* ignore */ }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -33,7 +33,7 @@ export function LoginForm() {
         await loginWithEmail(email, password);
       }
       navigate(from, { replace: true });
-    } catch (err) {}
+    } catch { /* ignore */ }
   };
 
   return (

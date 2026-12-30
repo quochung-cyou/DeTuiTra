@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { registerServiceWorker, isPushNotificationSupported, isPushNotificationPermitted } from '@/utils/pwaUtils';
+import { registerServiceWorker, isPushNotificationSupported, getNotificationPermissionStatus } from '@/utils/pwaUtils';
 import { NotificationPermission } from './NotificationPermission';
 
 interface PWAInitializerProps {
@@ -7,89 +7,48 @@ interface PWAInitializerProps {
   delayPermissionPrompt?: number; // Delay in milliseconds
 }
 
-export function PWAInitializer({ 
-  autoAskPermission = true,
-  delayPermissionPrompt = 3000 // Default 3 seconds
-}: PWAInitializerProps) {
-  const [showPermissionPrompt, setShowPermissionPrompt] = useState(false);
-  const [isFadingOut, setIsFadingOut] = useState(false);
-  const [isInitialized, setIsInitialized] = useState(false);
+const DISMISS_KEY = 'detuitra.notifAsk';
+const SNOOZE_MS = 14 * 86_400_000;
 
-  // Initialize PWA and service worker
+const snoozed = () => Date.now() - Number(localStorage.getItem(DISMISS_KEY) || 0) < SNOOZE_MS;
+/** an open sheet/dialog means the person is busy: never pop anything over it */
+const busy = () => !!document.querySelector('[role=dialog][data-state=open]') || document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+
+/**
+ * Registers the service worker and, once, politely asks about notifications: only when the browser has not been asked
+ * yet (never nag after a "block"), not within 14 days of "later", and only at a quiet moment (no sheet open, not typing).
+ */
+export function PWAInitializer({ autoAskPermission = true, delayPermissionPrompt = 3000 }: PWAInitializerProps) {
+  const [show, setShow] = useState(false);
+
   useEffect(() => {
-    const initializePWA = async () => {
-      try {
-        // Register service worker
-        const registration = await registerServiceWorker();
-        
-        if (registration) {
-        }
-        
-        setIsInitialized(true);
-      } catch (error) {
-        console.error('Failed to initialize PWA:', error);
-      }
-    };
-
-    initializePWA();
+    registerServiceWorker().catch((error) => console.error('Failed to initialize PWA:', error));
   }, []);
 
-  // Handle notification permission prompt with delay
   useEffect(() => {
-    if (!isInitialized || !autoAskPermission) return;
-
-    const checkAndPromptForPermission = async () => {
-      // Only show prompt if push is supported and not already permitted
-      if (isPushNotificationSupported() && !(await isPushNotificationPermitted())) {
-        // Delay the prompt to avoid overwhelming the user on first visit
-        const timer = setTimeout(() => {
-          setShowPermissionPrompt(true);
-        }, delayPermissionPrompt);
-        
-        return () => clearTimeout(timer);
-      }
+    if (!autoAskPermission || !isPushNotificationSupported() || snoozed()) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    const tryShow = async () => {
+      if (cancelled) return;
+      if (busy()) { timer = setTimeout(tryShow, 4000); return; }
+      setShow(true);
     };
-    
-    checkAndPromptForPermission();
-  }, [isInitialized, autoAskPermission, delayPermissionPrompt]);
+    getNotificationPermissionStatus().then((status) => {
+      if (status === 'default' && !cancelled) timer = setTimeout(tryShow, delayPermissionPrompt);
+    });
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [autoAskPermission, delayPermissionPrompt]);
 
-  // Auto-dismiss after 15 seconds with fade-out animation
-  useEffect(() => {
-    if (!showPermissionPrompt) return;
-    
-    const fadeTimer = setTimeout(() => {
-      setIsFadingOut(true);
-    }, 12000); // Start fade-out at 12s
-    
-    const removeTimer = setTimeout(() => {
-      setShowPermissionPrompt(false);
-      setIsFadingOut(false);
-    }, 15000); // Fully removed at 15s
-    
-    return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(removeTimer);
-    };
-  }, [showPermissionPrompt]);
-
-  const handleClose = () => {
-    setIsFadingOut(true);
-    setTimeout(() => {
-      setShowPermissionPrompt(false);
-      setIsFadingOut(false);
-    }, 300); // Match animation duration
+  const close = () => {
+    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    setShow(false);
   };
 
-  return showPermissionPrompt ? (
-    <div 
-      className={`fixed top-4 left-1/2 -translate-x-1/2 z-[90] w-full max-w-md px-4 transition-opacity duration-300 ${
-        isFadingOut ? 'opacity-0' : 'opacity-100'
-      }`}
-    >
-      <NotificationPermission 
-        onClose={handleClose}
-        showOnlyIfNotGranted={true}
-      />
+  if (!show) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[40] mx-auto w-full max-w-md px-4">
+      <NotificationPermission onClose={close} />
     </div>
-  ) : null;
+  );
 }

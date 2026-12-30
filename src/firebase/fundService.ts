@@ -30,7 +30,7 @@ export const createFund = async (
             return member; // Already a string ID
           } else if (typeof member === 'object' && member !== null) {
             // Try to extract ID from object
-            const memberId = (member as any).id;
+            const memberId = (member as { id?: unknown }).id;
             return memberId ? String(memberId) : '';
           } else {
             // Fallback for other types
@@ -226,7 +226,7 @@ export const addFundMember = async (fundId: string, userId: string): Promise<voi
           return member; // Already a string ID
         } else if (typeof member === 'object' && member !== null) {
           // Try to extract ID from object
-          const memberId = (member as any).id;
+          const memberId = (member as { id?: unknown }).id;
           return memberId ? String(memberId) : '';
         } else {
           // Fallback for other types
@@ -278,7 +278,7 @@ export const removeFundMember = async (fundId: string, userId: string): Promise<
           return member; // Already a string ID
         } else if (typeof member === 'object' && member !== null) {
           // Try to extract ID from object
-          const memberId = (member as any).id;
+          const memberId = (member as { id?: unknown }).id;
           return memberId ? String(memberId) : '';
         } else {
           // Fallback for other types

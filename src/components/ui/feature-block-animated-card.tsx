@@ -115,8 +115,8 @@ const Sparkles = () => {
           className="fx-sparkle inline-block bg-black dark:bg-white"
           style={{
             position: "absolute", top: s.top, left: s.left, width: 2, height: 2, borderRadius: "50%", zIndex: 1,
-            ["--d" as any]: `${s.duration}s`, animationDelay: `${s.delay}s`,
-          }}
+            "--d": `${s.duration}s`, animationDelay: `${s.delay}s`,
+          } as React.CSSProperties}
         />
       ))}
     </div>
