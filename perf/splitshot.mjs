@@ -64,7 +64,7 @@ check('custom VND saved: amount 150000, balanced, payer +100000', !!t1 && t1.amo
 await openSheet(); await mode('Tùy chỉnh');
 await page.getByRole('button', { name: /Đã biết tổng hóa đơn/ }).click(); await page.waitForTimeout(300);
 await page.getByLabel('Tổng hóa đơn').fill('500000');
-await rows().nth(1).locator('input').focus(); await rows().nth(1).getByRole('button', { name: '+100K' }).click(); await page.waitForTimeout(500);
+await rows().nth(1).locator('input').focus(); await page.getByRole('button', { name: '+100K' }).last().click(); await page.waitForTimeout(500);
 await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/4-custom-known-total.png` });
 const r2 = await result();
 check('known total: 500k, Lan fixed 100k, the others + me share 400k (133.333 each)', (r2.match(/−133\.333/g) || []).length === 2 && /−100\.000/.test(r2), r2.slice(0, 140));
@@ -91,7 +91,7 @@ check('manual-rate transaction saved', !!t4 && t4.amount === 270000 && t4.curren
 
 // ---------- 5. a different currency for each person (20 USD for one, 100.000 ₫ for another)
 await openSheet(); await mode('Tùy chỉnh');
-check('custom: "Xóa" is outside the chips, on the left', (await rows().first().getByRole('group', { name: 'Nút bấm số tiền nhanh' }).locator('button').first().innerText()) === 'Xóa');
+check('custom: "Xóa" is outside the chips, on the left', (await page.getByRole('group', { name: 'Nút bấm số tiền nhanh' }).first().locator('button').first().innerText()) === 'Xóa');
 await rows().nth(0).getByRole('combobox').click(); await page.getByRole('option', { name: 'USD' }).first().click(); await page.waitForTimeout(1000);
 await rows().nth(0).locator('input[inputmode=decimal]').fill('20'); await rows().nth(1).locator('input[inputmode=decimal]').fill('100000'); await page.waitForTimeout(500);
 await scrollTo('Kết quả'); await page.screenshot({ path: `${OUT}/7-per-person-currency.png` });
