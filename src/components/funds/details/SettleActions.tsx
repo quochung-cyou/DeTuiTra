@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BankAccountButton } from "@/components/profile/BankAccountButton";
 import { QRCodeDisplay } from "@/components/profile/QRCodeDisplay";
 import { ReturnMoneyButton } from "@/components/transactions/ReturnMoneyButton";
 import { useApp } from "@/context/AppContext";
@@ -39,6 +40,10 @@ export function SettleActions({ fund, from, to, amount, balances, toName }: Read
         <Button size="sm" variant="outline" className="h-9 gap-1.5 rounded-full bg-background px-3" onClick={() => setQrFor(iPay ? "them" : "me")}>
           <QrCode className="h-4 w-4" /> {iPay ? "Xem QR" : "QR của tôi"}
         </Button>
+      )}
+      {!hasQr && iPay && <p className="basis-full text-xs text-muted-foreground">{toName} chưa thêm số tài khoản. Chuyển bằng cách khác rồi bấm Trả tiền để ghi lại.</p>}
+      {!hasQr && !iPay && (
+        <BankAccountButton trigger={<Button size="sm" variant="outline" className="h-9 gap-1.5 rounded-full bg-background px-3"><QrCode className="h-4 w-4" /> Thêm STK để nhận tiền</Button>} />
       )}
       {target && hasQr && qrFor && (
         <QRCodeDisplay user={target} amount={Math.round(amount)} description={desc} isOpen payer={iPay} onClose={() => setQrFor(null)} />

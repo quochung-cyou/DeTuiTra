@@ -32,6 +32,11 @@ export function ReturnSummary({ to, me, amount, onShowQR }: Props) {
       <Line user={to} value={`−${text}`} tone="text-destructive" />
       <Line user={me} suffix=" (bạn)" value={`+${text}`} tone="text-success" />
 
+      {!bank && (
+        <p className="border-t pt-3 text-[13px] leading-snug text-muted-foreground">
+          {to.displayName} chưa thêm số tài khoản nên chưa có mã QR. Hãy chuyển tiền bằng cách khác, rồi bấm Trả tiền để ghi lại.
+        </p>
+      )}
       {bank && (
         <div className="space-y-3 border-t pt-3">
           <p className="text-[13px] leading-snug text-muted-foreground">
