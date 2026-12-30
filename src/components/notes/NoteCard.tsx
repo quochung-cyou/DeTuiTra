@@ -52,7 +52,7 @@ function getPreview(content: string, maxLength: number = 120): string {
   return stripped.substring(0, maxLength) + '...';
 }
 
-export function NoteCard({ note, onView, onEdit, onDelete }: NoteCardProps) {
+export function NoteCard({ note, onView, onDelete }: NoteCardProps) {
   const { getUserById } = useApp();
   const author = getUserById(note.createdBy);
 

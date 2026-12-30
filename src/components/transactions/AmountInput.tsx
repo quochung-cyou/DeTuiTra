@@ -29,9 +29,6 @@ export function AmountInput({
   className = "",
   disabled = false
 }: AmountInputProps) {
-  // Parse the amount for display
-  const parsedAmount = value ? parseInt(value) : 0;
-  
   return (
     <div className={`space-y-2 ${className}`}>
       <div className="relative mb-6">

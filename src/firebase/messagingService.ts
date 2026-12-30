@@ -4,7 +4,6 @@ import { getUserById } from './userService';
 import { formatCurrency } from '@/lib/utils';
 
 // Collection references
-const USERS_COLLECTION = 'users';
 const FUND_NOTIFICATIONS_COLLECTION = 'fund_notifications'; // Parent collection for fund notifications
 
 /**

@@ -46,7 +46,7 @@ export function AiTransactionButton({
   const [isLoadingModels, setIsLoadingModels] = useState(false);
   const [currentPrompt, setCurrentPrompt] = useState("");
 
-  const { createTransaction, getUserById, currentUser } = useApp();
+  const { getUserById, currentUser } = useApp();
 
   // Load available models based on fund's API keys
   useEffect(() => {
@@ -81,15 +81,6 @@ export function AiTransactionButton({
 
     loadAvailableModels();
   }, [fund]);
-
-  // Format currency for display
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
 
   // Get member users from fund
   const memberUsers = fund.members.map(id => {
@@ -220,10 +211,6 @@ export function AiTransactionButton({
     "Tiền ăn tổng 600k, chia đều"
   ];
 
-  // Button variants
-  const buttonClasses = variant === "magical"
-    ? "bg-gradient-to-r from-violet-500 to-indigo-500 hover:from-violet-600 hover:to-indigo-600 text-white shadow-md hover:shadow-lg transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300 border-0"
-    : "";
     
   // Clean up state when component unmounts
   useEffect(() => {
@@ -257,16 +244,6 @@ export function AiTransactionButton({
     }
   }, [isOpen, processing]);
   
-  // Debug state transitions for easier troubleshooting
-  useEffect(() => {
-    const states = {
-      isOpen,
-      openTransactionSheet,
-      hasResponse: !!response,
-      processing
-    };
-  }, [isOpen, openTransactionSheet, response, processing]);
-
   return (
     <>
       {/* AI Assistant Button */}

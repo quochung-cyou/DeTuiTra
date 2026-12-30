@@ -523,7 +523,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Check for cached auth state on initial load
   useEffect(() => {
-    let hasRestoredFromCache = false;
     
     // Handle redirect result from mobile Google sign-in
     handleRedirectResult().catch((error) => {
@@ -538,11 +537,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setCurrentUser(parsedUser);
         restoredUserRef.current = parsedUser;
         setIsAuthLoading(false); // Show UI immediately with cached data
-        hasRestoredFromCache = true;
         
         // Funds stream in from the local cache first, then the server
         startFundsSubscription(parsedUser.id);
-      } catch (e) {
+      } catch {
         console.warn('AppContext: Invalid cached user data, removing cache');
         localStorage.removeItem('currentUser');
       }

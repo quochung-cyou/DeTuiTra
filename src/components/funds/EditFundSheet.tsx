@@ -42,7 +42,7 @@ export function EditFundSheet({ fund, children }: EditFundSheetProps) {
   });
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
 
-  const { funds, setSelectedFund } = useApp();
+  const { setSelectedFund } = useApp();
 
   // Access the updateFund function from the context
   const { updateFund } = useApp();

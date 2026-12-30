@@ -22,14 +22,8 @@ const usersRef = collection(db, USERS_COLLECTION);
 // Cache for user data to minimize Firestore reads
 const userCache = new Map<string, { user: User; timestamp: number }>();
 
-// Cache for search results to minimize Firestore reads
-const searchCache = new Map<string, { results: User[]; timestamp: number }>();
-
 // Cache expiration time (30 minutes)
 const CACHE_EXPIRATION = 30 * 60 * 1000;
-
-// Search cache expiration time (5 minutes)
-const SEARCH_CACHE_EXPIRATION = 5 * 60 * 1000;
 
 /**
  * Find a user by email

@@ -92,7 +92,6 @@ export const calculateDailyExpenses = (
 export const formatAmountForDisplay = (value: string): string => {
   if (!value) return '';
   
-  const isNegative = value.startsWith('-');
   const numericValue = parseInt(value);
   if (isNaN(numericValue)) return '';
   

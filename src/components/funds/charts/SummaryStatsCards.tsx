@@ -18,7 +18,6 @@ export function SummaryStatsCards({
   transactions: Transaction[],
   fund: Fund
 }) {
-  const isMobile = window.innerWidth < 640;
   
   // Get last 30 days transactions
   const currentDate = new Date();
@@ -46,9 +45,6 @@ export function SummaryStatsCards({
     memberActivity[t.paidBy]++;
   });
   
-  const mostActiveMemberId = Object.entries(memberActivity)
-    .sort((a, b) => b[1] - a[1])[0]?.[0];
-    
   // Get member count
   const memberCount = fund.members.length;
 

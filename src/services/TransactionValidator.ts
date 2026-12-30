@@ -188,7 +188,7 @@ export class TransactionValidator {
           const fixedJson = jsonContent + '}';
           const parsedContent = JSON.parse(fixedJson);
           return parsedContent;
-        } catch (e2) {
+        } catch {
           throw new Error(`Không đọc được phản hồi AI (bị cắt ngắn): ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
         }
       } else {

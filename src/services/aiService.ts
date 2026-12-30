@@ -2,7 +2,6 @@
 import { Fund, User, AIApiKey, AIUsageStats } from "@/types";
 import { doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/firebase/config';
-import { TransactionFormValidator } from './TransactionFormValidator';
 import { generateTransactionParserPrompt } from '@/prompts/transactionParser';
 import { callGemini, discoverGeminiModels } from './geminiModels';
 
@@ -404,9 +403,6 @@ export const parseTransactionWithLLM = async (
       // Parse the JSON content
       const parsedContent = parseJsonContent(jsonContent);
 
-      // Create a form validator instance that shows warnings instead of throwing errors
-      const validator = new TransactionFormValidator(members);
-
       // Validate the response structure
       if (!parsedContent.desc) {
         console.warn('Missing "desc" field in LLM response');
@@ -476,7 +472,7 @@ function parseJsonContent(jsonContent: string): any {
         const fixedJson = jsonContent + '}';
         const parsedContent = JSON.parse(fixedJson);
         return parsedContent;
-      } catch (e2) {
+      } catch {
         console.warn(`Failed to parse truncated JSON response: ${e instanceof Error ? e.message : 'Unknown error'}`);
         return { desc: "Failed to parse AI response", totalAmount: 0, payer: "", users: {} };
       }
