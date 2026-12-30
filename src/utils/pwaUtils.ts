@@ -126,7 +126,7 @@ export const sendTestPushNotification = async () => {
     const registration = await navigator.serviceWorker.ready;
     
     // This is just for testing - in a real app, notifications would come from your server
-    registration.showNotification('Chào mừng đến với Để Tui Trả!', {
+    registration.showNotification('Chào mừng đến với Để Tui Trả!', <NotificationOptions & { vibrate?: number[] }>{
       body: 'Cảm ơn bạn đã bật thông báo. Bạn sẽ nhận được cập nhật về các giao dịch.',
       icon: '/logo.png',
       badge: '/logo.png',
