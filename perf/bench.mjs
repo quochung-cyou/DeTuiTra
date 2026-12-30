@@ -190,7 +190,7 @@ async function runSession(browser, i) {
     await page.getByRole('button', { name: /Thêm giao dịch/ }).first().tap();
     t = await waitReadySettled(page, `!!document.querySelector('[role=dialog] input')`, 'tap');
     out.openSheet = await endWindow(page, w, { readyMs: t.ready, settledMs: t.settled });
-    await page.fill('[role=dialog] input[placeholder="Nhập mô tả giao dịch"]', desc);
+    await page.fill('[role=dialog] [data-field=description] input', desc);
     await page.getByRole('button', { name: '50.000', exact: true }).tap();
     await page.getByRole('button', { name: 'Chia đều', exact: true }).tap();
     await page.waitForTimeout(400);

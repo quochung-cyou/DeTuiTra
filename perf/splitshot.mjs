@@ -24,7 +24,7 @@ const mode = async (name) => { await top(); await page.getByRole('radio', { name
 const pickCurrency = async (label) => { await top(); await page.getByRole('combobox').first().click(); await page.getByRole('option', { name: label }).first().click(); await page.waitForTimeout(1200); };
 const rows = () => form.locator('ul > li').filter({ has: page.locator('input[inputmode=decimal]') });
 const result = async () => (await page.locator('section[aria-label="Kết quả chia"]').innerText()).replace(/\s+/g, ' ');
-const save = async (desc) => { await top(); await page.fill('input[placeholder="Nhập mô tả giao dịch"]', desc); await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).last().click(); await page.waitForTimeout(3500); };
+const save = async (desc) => { await top(); await page.fill('[data-field=description] input', desc); await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).last().click(); await page.waitForTimeout(3500); };
 const saved = async (desc) => { const all = (await db.collection('transactions').where('fundId', '==', 'fund-1').orderBy('createdAt', 'desc').limit(6).get()).docs; const d = all.find((x) => String(x.data().description).includes(desc)); if (d) created.push(d.ref); return d?.data(); };
 const sumZero = (t) => !!t && Math.abs(t.splits.reduce((a, x) => a + x.amount, 0)) < 0.5;
 

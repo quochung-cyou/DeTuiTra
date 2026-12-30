@@ -23,7 +23,7 @@ const openFund = async (page, name) => {
   await page.locator("[data-fund-card]", { hasText: name }).first().tap();
   await page.waitForFunction(() => [...document.querySelectorAll('b')].some((e) => /^\d+$/.test(e.textContent) && /giao dịch/.test(e.parentElement.textContent)), null, { timeout: 30000 });
 };
-const settleCount = async (page) => { await page.waitForTimeout(900); return page.evaluate(COUNT_JS); };
+const settleCount = async (page) => { await page.waitForTimeout(900); for (let i = 0; i < 40; i++) { const v = await page.evaluate(COUNT_JS); if (v) return v; await page.waitForTimeout(500); } return null; };
 const rows = (page) => page.evaluate(() => document.querySelectorAll('[role=button][aria-expanded]').length);
 const count = async (fundId) => (await db.collection('transactions').where('fundId', '==', fundId).get()).size;
 
@@ -93,7 +93,7 @@ const st0 = await stat('fund-5');
 await A.page.getByRole('button', { name: /Thêm giao dịch/ }).first().tap();
 await A.page.waitForSelector('[role=dialog] input'); await A.page.waitForTimeout(500);
 const desc = 'VERIFY-' + Date.now() % 100000;
-await A.page.fill('[role=dialog] input[placeholder="Nhập mô tả giao dịch"]', desc);
+await A.page.fill('[role=dialog] [data-field=description] input', desc);
 await A.page.getByRole('button', { name: '100.000', exact: true }).tap();
 // even mode is the default and splits live as soon as the total is set (no button to press)
 await A.page.waitForTimeout(300);
