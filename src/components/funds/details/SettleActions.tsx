@@ -41,7 +41,7 @@ export function SettleActions({ fund, from, to, amount, balances, toName }: Read
           <QrCode className="h-4 w-4" /> {iPay ? "Xem QR" : "QR của tôi"}
         </Button>
       )}
-      {!hasQr && iPay && <p className="basis-full text-xs text-muted-foreground">{toName} chưa thêm số tài khoản. Chuyển bằng cách khác rồi bấm Trả tiền để ghi lại.</p>}
+      {!hasQr && iPay && <p className="basis-full text-xs text-muted-foreground">{toName} chưa thêm số tài khoản nên chưa có QR. Nút trên mở màn Trả tiền để bạn chỉnh số tiền; chỉ ghi nhận khi bạn bấm xác nhận.</p>}
       {!hasQr && !iPay && (
         <BankAccountButton trigger={<Button size="sm" variant="outline" className="h-9 gap-1.5 rounded-full bg-background px-3"><QrCode className="h-4 w-4" /> Thêm STK để nhận tiền</Button>} />
       )}

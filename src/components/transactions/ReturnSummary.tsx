@@ -34,7 +34,7 @@ export function ReturnSummary({ to, me, amount, onShowQR }: Props) {
 
       {!bank && (
         <p className="border-t pt-3 text-[13px] leading-snug text-muted-foreground">
-          {to.displayName} chưa thêm số tài khoản nên chưa có mã QR. Hãy chuyển tiền bằng cách khác, rồi bấm Trả tiền để ghi lại.
+          {to.displayName} chưa thêm số tài khoản nên chưa có mã QR. Chuyển tiền bằng cách khác, rồi bấm nút Trả tiền ở dưới khi đã chuyển xong để ghi lại.
         </p>
       )}
       {bank && (
