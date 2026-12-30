@@ -1,9 +1,13 @@
 
-import { Fund, User, AIApiKey, AIUsageStats } from "@/types";
-import { doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
+import { Fund, User } from "@/types";
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { generateTransactionParserPrompt } from '@/prompts/transactionParser';
 import { callGemini, discoverGeminiModels } from './geminiModels';
+import { readReply, parseJsonContent, checkReply } from './aiReply';
+import { getActiveApiKey, getApiKeyForProvider, updateAIUsageStats } from './aiKeys';
+
+export { getActiveApiKey, getApiKeyForProvider, updateAIUsageStats };
 
 export interface LLMTransactionResponse {
   desc: string;
@@ -48,153 +52,6 @@ export const AI_MODELS: AIModel[] = [
 let discoveredGoogle: AIModel[] = [];
 export const googlePool = (): AIModel[] => (discoveredGoogle.length ? discoveredGoogle : AI_MODELS.filter((m) => m.provider === 'google'));
 const findModel = (id: string): AIModel => [...googlePool(), ...AI_MODELS].find((m) => m.id === id) || googlePool()[0] || AI_MODELS[0];
-
-/**
- * Get active API key for a fund
- * @param fund Fund data containing potential API keys
- * @param preferredProvider Optional preferred provider
- * @returns Active API key or null if none found
- */
-export const getActiveApiKey = async (
-  fund: Fund,
-  preferredProvider: 'google' | 'openai' | 'groq' = 'google'
-): Promise<AIApiKey | null> => {
-  try {
-    // First check for API keys in the fund data
-    if (fund.aiApiKeys && fund.aiApiKeys.length > 0) {
-      // Try to find an active key with the preferred provider
-      const preferredKey = fund.aiApiKeys.find(
-        key => key.isActive && key.provider === preferredProvider
-      );
-
-      if (preferredKey) {
-        return preferredKey;
-      }
-
-      // If no preferred provider key found, return any active key
-      const anyActiveKey = fund.aiApiKeys.find(key => key.isActive);
-      if (anyActiveKey) {
-        return anyActiveKey;
-      }
-    }
-
-    // If we couldn't find an appropriate key in the fund, 
-    // fetch the latest fund data to ensure we have the most up-to-date keys
-    if (fund.id) {
-      const fundRef = doc(db, 'funds', fund.id);
-      const fundDoc = await getDoc(fundRef);
-
-      if (fundDoc.exists()) {
-        const latestFund = fundDoc.data() as Fund;
-        if (latestFund.aiApiKeys && latestFund.aiApiKeys.length > 0) {
-          // Try again with the latest data
-          const freshPreferredKey = latestFund.aiApiKeys.find(
-            key => key.isActive && key.provider === preferredProvider
-          );
-
-          if (freshPreferredKey) {
-            return freshPreferredKey;
-          }
-
-          const freshAnyKey = latestFund.aiApiKeys.find(key => key.isActive);
-          if (freshAnyKey) {
-            return freshAnyKey;
-          }
-        }
-      }
-    }
-
-    // If still no keys found, return null
-    return null;
-  } catch (error) {
-    console.error('Error getting active API key:', error);
-    return null;
-  }
-};
-
-
-export const updateAIUsageStats = async (fundId: string, increment: number = 1): Promise<void> => {
-  if (!fundId) return;
-
-  try {
-    const fundRef = doc(db, 'funds', fundId);
-    const fundDoc = await getDoc(fundRef);
-
-    if (!fundDoc.exists()) {
-      console.error('Fund not found for updating AI usage stats');
-      return;
-    }
-
-    const fund = fundDoc.data() as Fund;
-    const now = new Date();
-    const today = now.toISOString().split('T')[0]; // YYYY-MM-DD format
-
-    const usageStats: AIUsageStats = fund.aiUsageStats || {
-      lastUpdated: Date.now(),
-      todayCalls: 0,
-      todayDate: today,
-      totalCalls: 0,
-      history: []
-    };
-
-    // Reset today's count if it's a new day
-    if (usageStats.todayDate !== today) {
-      // Add yesterday's stats to history if we have data
-      if (usageStats.todayCalls > 0) {
-        usageStats.history.push({
-          date: usageStats.todayDate,
-          calls: usageStats.todayCalls
-        });
-      }
-
-      // Only keep the last 30 days in history
-      if (usageStats.history.length > 30) {
-        usageStats.history = usageStats.history.slice(-30);
-      }
-
-      usageStats.todayDate = today;
-      usageStats.todayCalls = 0;
-    }
-
-    // Update counters
-    usageStats.todayCalls += increment;
-    usageStats.totalCalls += increment;
-    usageStats.lastUpdated = Date.now();
-
-    // Update the fund document
-    await updateDoc(fundRef, {
-      aiUsageStats: usageStats,
-      updatedAt: Timestamp.now()
-    });
-  } catch (error) {
-    console.error('Error updating AI usage stats:', error);
-  }
-};
-
-/**
- * Get an API key for a specific provider (improved version with fallback logic and error handling)
- * @param fund Fund containing the API keys
- * @param provider Provider name (google, groq, openai)
- * @returns API key string or null if not available
- */
-export const getApiKeyForProvider = async (
-  fund: Fund,
-  provider: 'google' | 'openai' | 'groq'
-): Promise<string | null> => {
-  try {
-    // Try to get an active API key for the requested provider
-    const apiKey = await getActiveApiKey(fund, provider);
-
-    if (apiKey) {
-      return apiKey.key;
-    }
-
-    return null;
-  } catch (error) {
-    console.error(`Error getting ${provider} API key:`, error);
-    return null;
-  }
-};
 
 /**
  * Get available models based on existing API keys
@@ -265,6 +122,29 @@ export const getAvailableModels = async (
   }
 };
 
+const vietnamNow = () =>
+  new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+
+const nice = (e: unknown) => (e instanceof Error ? e.message : 'lỗi không xác định');
+
+/** One request to the chosen provider (Gemini falls through the ranked pool on rate limits). */
+async function requestModel(model: AIModel, key: string, system: string, message: string): Promise<{ response: Response; model: AIModel }> {
+  if (model.provider === 'google') return callGemini(key, model, googlePool(), system, message);
+  if (model.provider === 'groq') {
+    const response = await fetch(model.apiEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+      body: JSON.stringify({
+        model: model.id,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: message }],
+        response_format: { type: 'json_object' }, temperature: 0.2, max_tokens: model.maxTokens,
+      }),
+    });
+    return { response, model };
+  }
+  throw new Error(`Nhà cung cấp AI chưa được hỗ trợ: ${model.provider}`);
+}
+
 export const parseTransactionWithLLM = async (
   message: string,
   fund: Fund,
@@ -272,213 +152,20 @@ export const parseTransactionWithLLM = async (
   currentUserId?: string,
   modelId: string = '' // empty = the best discovered Gemini model
 ): Promise<LLMTransactionResponse> => {
-  // Get the current user (if provided)
-  const currentUser = currentUserId
-    ? members.find(m => m.id === currentUserId)
-    : undefined;
-
-  // Get the current date in Vietnam timezone
-  const now = new Date();
-  const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  });
-  const currentDate = dateFormatter.format(now);
-
   try {
-    // Get the selected model configuration
-    let selectedModel = findModel(modelId);
+    const chosen = findModel(modelId);
+    const apiKey = await getApiKeyForProvider(fund, chosen.provider);
+    if (!apiKey) throw new Error(`Chưa có API key cho ${chosen.provider}. Hãy thêm API key trong phần cài đặt quỹ.`);
 
-    // Get API key for the selected provider
-    const apiKeyString = await getApiKeyForProvider(fund, selectedModel.provider);
+    const system = generateTransactionParserPrompt(fund, members, members.find(m => m.id === currentUserId), vietnamNow());
+    const { response, model } = await requestModel(chosen, apiKey, system, message);
+    if (!response.ok) throw new Error(`${model.provider} API error (${response.status}): ${await response.text()}`);
 
-    if (!apiKeyString) {
-      throw new Error(`Chưa có API key cho ${selectedModel.provider}. Hãy thêm API key trong phần cài đặt quỹ.`);
-    }
-
-    // Generate the system message using the extracted prompt function
-    const systemMessage = generateTransactionParserPrompt(fund, members, currentUser, currentDate);
-
-    // Prepare API call based on selected provider
-    let response;
-
-    if (selectedModel.provider === 'google') {
-      // newest-first discovered models; a rate-limited or missing one falls through to the next
-      const call = await callGemini(apiKeyString, selectedModel, googlePool(), systemMessage, message);
-      response = call.response;
-      selectedModel = call.model;
-    } else if (selectedModel.provider === 'groq') {
-      // Groq API (OpenAI-compatible)
-      response = await fetch(selectedModel.apiEndpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKeyString}`
-        },
-        body: JSON.stringify({
-          model: selectedModel.id,
-          messages: [
-            { role: 'system', content: systemMessage },
-            { role: 'user', content: message }
-          ],
-          response_format: { type: 'json_object' },
-          temperature: 0.2,
-          max_tokens: selectedModel.maxTokens
-        })
-      });
-    } else {
-      throw new Error(`Nhà cung cấp AI chưa được hỗ trợ: ${selectedModel.provider}`);
-    }
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`${selectedModel.provider} API error (${response.status}): ${errorText}`);
-    }
-
-    // Parse the API response based on provider
-    let jsonContent: string;
-
-    if (selectedModel.provider === 'google') {
-      const data = await response.json();
-
-      if (!data.candidates || !data.candidates[0]) {
-        throw new Error('Phản hồi từ Google AI không hợp lệ');
-      }
-
-      // Gemini 2.5 and newer response format
-      if (data.candidates[0].content && data.candidates[0].content.parts) {
-        // Extract the text content from the parts array
-        const content = data.candidates[0].content;
-        if (!content.parts || !content.parts[0] || typeof content.parts[0].text !== 'string') {
-          throw new Error('Phản hồi từ Google AI thiếu nội dung');
-        }
-
-        jsonContent = content.parts[0].text;
-
-        // Check if the response was truncated due to token limits
-        if (data.candidates[0].finishReason === 'MAX_TOKENS') {
-          console.warn('Google API response was truncated due to token limits');
-
-          // Try to fix truncated JSON if possible
-          if (!jsonContent.endsWith('}')) {
-            jsonContent = jsonContent + '}';
-          }
-        }
-      }
-      // Legacy format (direct text property)
-      else if (data.candidates[0].text) {
-        jsonContent = data.candidates[0].text;
-      }
-      else {
-        throw new Error('Định dạng phản hồi từ Google AI chưa được hỗ trợ');
-      }
-    } else if (selectedModel.provider === 'groq') {
-      const data = await response.json();
-
-      if (!data.choices ||
-        !data.choices[0] ||
-        !data.choices[0].message ||
-        !data.choices[0].message.content) {
-        throw new Error('Phản hồi từ Groq không hợp lệ');
-      }
-
-      jsonContent = data.choices[0].message.content;
-    } else {
-      throw new Error(`Nhà cung cấp AI chưa được hỗ trợ: ${selectedModel.provider}`);
-    }
-
-    try {
-      // Update AI usage stats
-      if (fund.id) {
-        updateAIUsageStats(fund.id).catch(error => {
-          console.error('Failed to update AI usage stats:', error);
-        });
-      }
-
-      // Parse the JSON content
-      const parsedContent = parseJsonContent(jsonContent);
-
-      // Validate the response structure
-      if (!parsedContent.desc) {
-        console.warn('Missing "desc" field in LLM response');
-      }
-
-      if (typeof parsedContent.totalAmount !== 'number' || parsedContent.totalAmount <= 0) {
-        console.warn('Invalid "totalAmount" in LLM response: Must be a positive number');
-      }
-
-      if (!parsedContent.payer) {
-        console.warn('Missing "payer" field in LLM response');
-      }
-
-      if (!parsedContent.users || typeof parsedContent.users !== 'object') {
-        console.warn('Missing or invalid "users" field in LLM response');
-      }
-
-      // Return the parsed content even if there are warnings
-      return parsedContent as LLMTransactionResponse;
-
-    } catch (error) {
-      // Log detailed error information
-      console.error('Error processing LLM response:', error);
-
-      // Rethrow with a user-friendly message
-      throw new Error(
-        `Không xử lý được giao dịch: ${error instanceof Error ? error.message : 'lỗi không xác định'}. ` +
-        'Hãy thử lại và mô tả cụ thể hơn.'
-      );
-    }
+    const reply = await readReply(model.provider, response);
+    if (fund.id) updateAIUsageStats(fund.id).catch(error => console.error('Failed to update AI usage stats:', error));
+    return checkReply(parseJsonContent(reply));
   } catch (error) {
-    // Log detailed error information
     console.error('Error calling LLM API:', error);
-
-    // Rethrow with a user-friendly message that includes the technical details
-    throw new Error(
-      `AI không xử lý được yêu cầu: ${error instanceof Error ? error.message : 'lỗi không xác định'}. ` +
-      'Hãy thử lại với mô tả cụ thể hơn.'
-    );
+    throw new Error(`AI không xử lý được yêu cầu: ${nice(error)}. Hãy thử lại với mô tả cụ thể hơn.`);
   }
-}
-/**
- * Sanitize and parse JSON content from LLM response
- * @param jsonContent Raw JSON string from LLM
- * @returns Parsed JSON object
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untrusted JSON from the model
-function parseJsonContent(jsonContent: string): any {
-  try {
-    // Try to sanitize the JSON string before parsing
-    // This helps with potential issues in malformed responses
-    const sanitizedJson = jsonContent
-      .replace(/\n/g, ' ')
-      .replace(/\r/g, '')
-      .trim();
-
-    // For debugging
-
-    return JSON.parse(sanitizedJson);
-  } catch (e) {
-    console.error('JSON parse error:', e);
-
-    // Special handling for truncated responses
-    if (jsonContent.includes('{') && !jsonContent.includes('}')) {
-      try {
-        // Attempt to fix a truncated JSON by adding a closing brace
-        const fixedJson = jsonContent + '}';
-        const parsedContent = JSON.parse(fixedJson);
-        return parsedContent;
-      } catch {
-        console.warn(`Failed to parse truncated JSON response: ${e instanceof Error ? e.message : 'Unknown error'}`);
-        return { desc: "Failed to parse AI response", totalAmount: 0, payer: "", users: {} };
-      }
-    } else {
-      console.warn(`Failed to parse JSON response: ${e instanceof Error ? e.message : 'Unknown error'}`);
-      return { desc: "Failed to parse AI response", totalAmount: 0, payer: "", users: {} };
-    }
-  }
-}
+};

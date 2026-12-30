@@ -91,7 +91,7 @@ export class TransactionFormValidator {
    * @param totalAmount The total transaction amount
    * @returns Array of validation errors, empty if valid
    */
-  public validateSplits(splits: { userId: string; amount: number }[], totalAmount: number): ValidationError[] {
+  public validateSplits(splits: { userId: string; amount: number }[], _totalAmount?: number): ValidationError[] {
     const errors: ValidationError[] = [];
 
     if (!splits || splits.length === 0) {
