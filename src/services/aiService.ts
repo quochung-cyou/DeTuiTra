@@ -5,6 +5,7 @@ import { db } from '@/firebase/config';
 import { v4 as uuidv4 } from 'uuid';
 import { TransactionFormValidator, ValidationError } from './TransactionFormValidator';
 import { generateTransactionParserPrompt } from '@/prompts/transactionParser';
+import { callGemini, discoverGeminiModels } from './geminiModels';
 
 export interface LLMTransactionResponse {
   desc: string;
@@ -44,6 +45,11 @@ export const AI_MODELS: AIModel[] = [
     description: 'Mô hình mã nguồn mở chất lượng cao'
   }
 ];
+
+/** Gemini models found for the current key (newest first); the static list above is only the offline fallback. */
+let discoveredGoogle: AIModel[] = [];
+export const googlePool = (): AIModel[] => (discoveredGoogle.length ? discoveredGoogle : AI_MODELS.filter((m) => m.provider === 'google'));
+const findModel = (id: string): AIModel => [...googlePool(), ...AI_MODELS].find((m) => m.id === id) || googlePool()[0] || AI_MODELS[0];
 
 /**
  * Get active API key for a fund
@@ -231,8 +237,14 @@ export const getAvailableModels = async (
       }
     }
 
+    // Google: ask the key which Gemini models exist right now (cached), instead of a hard-coded 2.5
+    const googleKey = fundWithKeys.aiApiKeys?.find(k => k.isActive && k.provider === 'google');
+    if (googleKey) {
+      discoveredGoogle = await discoverGeminiModels(googleKey.key, AI_MODELS.filter(m => m.provider === 'google'));
+    }
+
     // Filter available models to only those with active API keys
-    const availableModels = AI_MODELS.filter(model =>
+    const availableModels = [...googlePool(), ...AI_MODELS.filter(m => m.provider !== 'google')].filter(model =>
       activeProviders.includes(model.provider as 'google' | 'openai' | 'groq')
     );
 
@@ -260,7 +272,7 @@ export const parseTransactionWithLLM = async (
   fund: Fund,
   members: User[],
   currentUserId?: string,
-  modelId: string = 'gemini-2.0-flash' // Default to Gemini 2.0 Flash
+  modelId: string = '' // empty = the best discovered Gemini model
 ): Promise<LLMTransactionResponse> => {
   // Get the current user (if provided)
   const currentUser = currentUserId
@@ -282,7 +294,7 @@ export const parseTransactionWithLLM = async (
 
   try {
     // Get the selected model configuration
-    const selectedModel = AI_MODELS.find(model => model.id === modelId) || AI_MODELS[0];
+    let selectedModel = findModel(modelId);
 
     // Get API key for the selected provider
     const apiKeyString = await getApiKeyForProvider(fund, selectedModel.provider);
@@ -298,83 +310,10 @@ export const parseTransactionWithLLM = async (
     let response;
 
     if (selectedModel.provider === 'google') {
-      // Google Gemini API
-      const isGemini25 = selectedModel.id.includes('2.5');
-
-      // Prepare the API endpoint URL with key
-      const apiUrl = `${selectedModel.apiEndpoint}?key=${apiKeyString}`;
-
-      // Prepare the request body based on model version
-      let requestBody;
-
-      if (isGemini25) {
-        // Gemini 2.5 specific format
-        requestBody = {
-          contents: [
-            {
-              role: 'model',
-              parts: [{ text: systemMessage }]
-            },
-            {
-              role: 'user',
-              parts: [{ text: message }]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: selectedModel.maxTokens,
-            responseMimeType: 'application/json',
-            thinkingConfig: {
-              thinkingBudget: 0
-            }
-          },
-          safetySettings: [
-            {
-              category: "HARM_CATEGORY_HARASSMENT",
-              threshold: "BLOCK_NONE"
-            },
-            {
-              category: "HARM_CATEGORY_HATE_SPEECH",
-              threshold: "BLOCK_NONE"
-            },
-            {
-              category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-              threshold: "BLOCK_NONE"
-            },
-            {
-              category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-              threshold: "BLOCK_NONE"
-            }
-          ]
-        };
-      } else {
-        // Gemini 2.0 and 1.x format
-        requestBody = {
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: systemMessage },
-                { text: message }
-              ]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.8,
-            maxOutputTokens: selectedModel.maxTokens,
-            responseMimeType: 'application/json'
-          }
-        };
-      }
-
-      // Make the API request
-      response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      });
+      // newest-first discovered models; a rate-limited or missing one falls through to the next
+      const call = await callGemini(apiKeyString, selectedModel, googlePool(), systemMessage, message);
+      response = call.response;
+      selectedModel = call.model;
     } else if (selectedModel.provider === 'groq') {
       // Groq API (OpenAI-compatible)
       response = await fetch(selectedModel.apiEndpoint, {

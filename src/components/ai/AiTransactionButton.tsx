@@ -69,8 +69,8 @@ export function AiTransactionButton({
           const defaultModel = models.find(m => m.provider === 'google') || models[0];
           setSelectedModelId(defaultModel.id);
         } else {
-          // If no models available, default to Gemini 2.0 Flash (won't work but UI will show message)
-          setSelectedModelId('gemini-2.0-flash');
+          // no key yet: leave empty, the UI asks for an API key
+          setSelectedModelId('');
         }
       } catch (error) {
         console.error('Error loading available models:', error);

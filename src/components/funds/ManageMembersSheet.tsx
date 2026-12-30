@@ -11,6 +11,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Fund } from "@/types";
+import { InviteLinkPanel } from "./InviteLinkPanel";
 import { useApp } from "@/context/AppContext";
 import { removeFundMember } from "@/firebase/fundService";
 
@@ -135,6 +136,8 @@ export function ManageMembersSheet({ fund, children }: Props) {
               </div>
             )}
           </form>
+
+          <InviteLinkPanel fund={live} />
 
           <ul className="space-y-2">
             {members.map((m) => {

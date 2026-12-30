@@ -43,9 +43,9 @@ service cloud.firestore {
     
     // Funds collection rules
     match /funds/{fundId} {
-      // Any authenticated user can read funds
-      // This is needed for the fund list and to check if a user is a member
-      allow read: if isAuthenticated();
+      // Only members read a fund (list queries must filter by `members array-contains uid`).
+      // Outsiders see just a name through a valid invite link (fundInvites), never the fund itself.
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
       
       // Any authenticated user can create a fund
       allow create: if isAuthenticated() && 
@@ -77,10 +77,67 @@ service cloud.firestore {
                      request.auth.uid in request.resource.data.members &&
                      request.resource.data.members.size() == resource.data.members.size() + 1;
 
+      // A person holding a valid invite LINK joins by first writing joins/{fundId}_{uid} (see below), in the same batch
+      allow update: if isAuthenticated() &&
+                     existsAfter(/databases/$(database)/documents/joins/$(fundId + '_' + request.auth.uid)) &&
+                     getAfter(/databases/$(database)/documents/joins/$(fundId + '_' + request.auth.uid)).data.createdAt == request.time &&
+                     // ...and the same batch must have consumed one use of that very invite
+                     getAfter(/databases/$(database)/documents/fundInvites/$(getAfter(/databases/$(database)/documents/joins/$(fundId + '_' + request.auth.uid)).data.token)).data.uses ==
+                       get(/databases/$(database)/documents/fundInvites/$(getAfter(/databases/$(database)/documents/joins/$(fundId + '_' + request.auth.uid)).data.token)).data.uses + 1 &&
+                     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt']) &&
+                     request.resource.data.members.hasAll(resource.data.members) &&
+                     request.auth.uid in request.resource.data.members &&
+                     request.resource.data.members.size() == resource.data.members.size() + 1;
+
       // Only the creator can delete a fund
       allow delete: if isFundCreator(fundId);
     }
-    
+
+    // Invite links. The document id IS the secret (128-bit random), so a link can be read (get) by whoever holds it
+    // but never listed. Members create/revoke them; a joiner may only bump the use counter by exactly one.
+    match /fundInvites/{token} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && isFundMember(resource.data.fundId) && resource.data.createdBy == request.auth.uid;
+      allow create: if isAuthenticated() && isFundMember(request.resource.data.fundId) &&
+                     request.resource.data.createdBy == request.auth.uid &&
+                     token.size() >= 20 &&
+                     request.resource.data.uses == 0 && request.resource.data.usedBy.size() == 0 &&
+                     request.resource.data.revoked == false &&
+                     request.resource.data.maxUses is int && request.resource.data.maxUses >= 1 && request.resource.data.maxUses <= 100 &&
+                     request.resource.data.expiresAt > request.time &&
+                     request.resource.data.expiresAt <= request.time + duration.value(30, 'd');
+      allow delete: if isAuthenticated() && isFundMember(resource.data.fundId);
+      allow update: if isAuthenticated() && (
+        // a member revokes
+        (isFundMember(resource.data.fundId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked'])) ||
+        // a joiner uses it once
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses', 'usedBy']) &&
+         resource.data.revoked == false && resource.data.expiresAt > request.time &&
+         resource.data.uses < resource.data.maxUses &&
+         !(request.auth.uid in resource.data.usedBy) &&
+         request.resource.data.uses == resource.data.uses + 1 &&
+         request.resource.data.usedBy.size() == resource.data.usedBy.size() + 1 &&
+         request.resource.data.usedBy.hasAll(resource.data.usedBy) &&
+         request.auth.uid in request.resource.data.usedBy &&
+         existsAfter(/databases/$(database)/documents/joins/$(resource.data.fundId + '_' + request.auth.uid)))
+      );
+    }
+
+    // Short-lived proof "I used a valid link for this fund" (checked by the fund rule above, in the same batch).
+    match /joins/{joinId} {
+      allow read, delete: if isAuthenticated() && joinId.matches('.*_' + request.auth.uid);
+      allow create: if isAuthenticated() &&
+                     request.resource.data.uid == request.auth.uid &&
+                     joinId == request.resource.data.fundId + '_' + request.auth.uid &&
+                     request.resource.data.createdAt == request.time &&
+                     get(/databases/$(database)/documents/fundInvites/$(request.resource.data.token)).data.fundId == request.resource.data.fundId &&
+                     get(/databases/$(database)/documents/fundInvites/$(request.resource.data.token)).data.revoked == false &&
+                     get(/databases/$(database)/documents/fundInvites/$(request.resource.data.token)).data.expiresAt > request.time &&
+                     get(/databases/$(database)/documents/fundInvites/$(request.resource.data.token)).data.uses <
+                       get(/databases/$(database)/documents/fundInvites/$(request.resource.data.token)).data.maxUses &&
+                     !(request.auth.uid in get(/databases/$(database)/documents/fundInvites/$(request.resource.data.token)).data.usedBy);
+    }
+
     // Pending e-mail invitations, keyed by the invitee's lower-cased e-mail.
     // Anyone signed in can invite (add fund ids, never drop others'); only the invitee can read or clear it.
     match /invites/{emailKey} {

@@ -17,6 +17,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage").then(module => ({ defau
 const Dashboard = lazy(() => import("./pages/Dashboard" /* webpackChunkName: "dashboard" */));
 const CreateFund = lazy(() => import("./pages/CreateFund" /* webpackChunkName: "create-fund" */));
 const FundDetails = lazy(() => import("./pages/FundDetails" /* webpackChunkName: "fund-details" */));
+const JoinFund = lazy(() => import("./pages/JoinFund"));
 const NotFound = lazy(() => import("./pages/NotFound" /* webpackChunkName: "not-found" */));
 
 const App = () => (
@@ -51,6 +52,11 @@ const App = () => (
                   <Route path="/funds/new" element={
                     <Suspense fallback={<DashboardSkeleton />}>
                       <CreateFund />
+                    </Suspense>
+                  } />
+                  <Route path="/join/:token" element={
+                    <Suspense fallback={<DashboardSkeleton />}>
+                      <JoinFund />
                     </Suspense>
                   } />
                   <Route path="/funds/:id" element={

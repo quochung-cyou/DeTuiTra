@@ -511,10 +511,11 @@ export const acceptPendingInvites = async (uid: string, email: string | null): P
     const joined: string[] = [];
     for (const fundId of (snap.data().fundIds as string[]) ?? []) {
       const fundRef = doc(db, 'funds', fundId);
-      const fund = await getDoc(fundRef);
-      if (!fund.exists() || (fund.data().members as string[]).includes(uid)) continue;
-      await updateDoc(fundRef, { members: arrayUnion(uid), updatedAt: serverTimestamp() });
-      joined.push(fundId);
+      // funds are readable by members only, so just try the update: the rules accept it only for a real, not-yet-joined invite
+      try {
+        await updateDoc(fundRef, { members: arrayUnion(uid), updatedAt: serverTimestamp() });
+        joined.push(fundId);
+      } catch { /* already a member, or the fund is gone */ }
     }
     await deleteDoc(ref);
     return joined;
