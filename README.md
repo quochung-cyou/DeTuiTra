@@ -116,7 +116,8 @@ The application architecture follows a modern client-side approach with Firebase
 
 ### Fund Management
 - Create and manage shared funds
-- Add/remove members to funds
+- Add/remove members to funds, by e-mail or by an **invite link / QR code**: a random 128-bit token, 7-day expiry, 5 uses, revocable; joining is verified by the Firestore rules in one batch (see `perf/invitetest.mjs`); funds are readable by their members only
+- Settlement list: **Trả tiền cho …** opens the pay sheet with person and amount filled, and shows the receiver's bank QR
 - Archive funds
 - Fund settings and customization
 
@@ -131,7 +132,7 @@ The application architecture follows a modern client-side approach with Firebase
 
 ### AI Integration
 - Smart parsing of expense descriptions
-- Support for multiple AI models (Gemini, Llama 3, etc.)
+- Support for multiple AI models (Gemini, Llama 3, etc.); the Gemini list is discovered from your API key at runtime (newest first, cached 6 h) and a rate-limited or missing model falls through to the next one automatically
 - API key management per fund
 - Usage tracking and statistics
 
