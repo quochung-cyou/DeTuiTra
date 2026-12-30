@@ -1,14 +1,9 @@
 import { createContext, useState, useContext, ReactNode, useEffect, useCallback, useMemo, useRef } from "react";
 import { Fund, Transaction, User } from "@/types";
 import { toast } from "sonner";
-import { 
-  loginWithGoogle, 
-  loginWithEmail as loginWithEmailService, 
-  registerWithEmail as registerWithEmailService,
-  logoutUser, 
-  onAuthStateChange,
-  handleRedirectResult
-} from "@/firebase/auth";
+import { onAuthStateChange, handleRedirectResult } from "@/firebase/auth";
+import { makeAuthActions } from "./useAuthActions";
+import { balancesForFund } from "@/utils/balances";
 import { User as FirebaseUser } from "firebase/auth";
 import {
   createFund as createFirebaseFund,
@@ -96,74 +91,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   };
 
-  // Real Firebase login with Google
-  const login = async () => {
-    try {
-      setIsAuthLoading(true);
-      const result = await loginWithGoogle();
-      // Success toast only shows for popup flow (desktop)
-      // For redirect flow (mobile), the page navigates away and auth state is handled on return
-      if (result) {
-        toast.success("Đăng nhập thành công!", {
-          duration: 3000,
-        });
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Đăng nhập thất bại";
-      toast.error(errorMessage);
-      throw error;
-    } finally {
-      setIsAuthLoading(false);
-    }
-  };
-
-  // Real Firebase login with email
-  const loginWithEmail = async (email: string, password: string) => {
-    try {
-      setIsAuthLoading(true);
-      await loginWithEmailService(email, password);
-      toast.success("Đăng nhập thành công!", {
-        duration: 1000,
-      });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Đăng nhập thất bại";
-      toast.error(errorMessage);
-      throw error;
-    } finally {
-      setIsAuthLoading(false);
-    }
-  };
-
-  // Real Firebase registration with email
-  const registerWithEmail = async (email: string, password: string) => {
-    try {
-      setIsAuthLoading(true);
-      await registerWithEmailService(email, password);
-      toast.success("Đăng ký tài khoản thành công!");
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Đăng ký thất bại";
-      toast.error(errorMessage);
-      throw error;
-    } finally {
-      setIsAuthLoading(false);
-    }
-  };
-
-  // Real Firebase logout
-  const logout = async () => {
-    try {
-      setIsAuthLoading(true);
-      await logoutUser();
-      setSelectedFund(null);
-      toast.info("Đã đăng xuất");
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Đăng xuất thất bại";
-      toast.error(errorMessage);
-      throw error;
-    } finally {
-      setIsAuthLoading(false);
-    }
-  };
+  const { login, loginWithEmail, registerWithEmail, logout } = makeAuthActions({
+    setIsAuthLoading,
+    onLoggedOut: () => setSelectedFund(null),
+  });
 
   // Load multiple users by IDs using the centralized batch function (stable identity; does not touch the global isLoading flag)
   const loadUsers = useCallback(async (userIds: string[]) => {
@@ -497,28 +428,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Calculate balances for a fund
-  const calculateBalances = (fundId: string) => {
-    const fundTransactions = transactions.filter(
-      (transaction) => transaction.fundId === fundId
-    );
-    
-    const balances: Record<string, number> = {};
-    
-    for (const transaction of fundTransactions) {
-      for (const split of transaction.splits) {
-        if (!balances[split.userId]) {
-          balances[split.userId] = 0;
-        }
-        balances[split.userId] += split.amount;
-      }
-    }
-    
-    return Object.entries(balances).map(([userId, amount]) => ({
-      userId,
-      amount,
-    }));
-  };
+  const calculateBalances = (fundId: string) => balancesForFund(transactions, fundId);
 
   // Check for cached auth state on initial load
   useEffect(() => {
@@ -611,6 +521,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       fundsUnsubRef.current?.();
       clearTimeout(loadingTimeout);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: the timeout reads authInitialized once
   }, []);
   
   // Transactions of the selected fund: one realtime subscription (initial load + deltas).
@@ -723,7 +634,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const calculateBalancesMemo = useCallback(calculateBalances, [transactions]); // eslint-disable-line react-hooks/exhaustive-deps
+  const calculateBalancesMemo = useCallback(calculateBalances, [transactions]);
 
   const value = useMemo<AppContextType>(() => ({
     currentUser,
