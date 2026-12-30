@@ -88,37 +88,10 @@ export function BankDeepLinkButton() {
   };
 
   return (
-    <div className="mt-4">
-      {isLoading && (
-        <Button variant="outline" disabled className="w-full">
-          <Smartphone className="h-4 w-4 mr-2" />
-          Đang tải...
-        </Button>
-      )}
-      
-      {!isLoading && userBankApp && (
-        <Button 
-          variant="outline" 
-          onClick={handleOpenBankApp}
-          className="w-full hover:bg-blue-50 border-blue-200 text-blue-700"
-        >
-          <Smartphone className="h-4 w-4 mr-2" />
-          Mở ngân hàng của bạn để chuyển tiền
-        </Button>
-      )}
-      
-      {!isLoading && !userBankApp && (
-        <Button variant="outline" disabled className="w-full opacity-50">
-          <Smartphone className="h-4 w-4 mr-2" />
-          Không tìm thấy ứng dụng ngân hàng
-        </Button>
-      )}
-      
-      {userBankApp && (
-        <p className="text-xs text-muted-foreground mt-2 text-center">
-          Sẽ mở ứng dụng {userBankApp.appName}
-        </p>
-      )}
+    <div>
+      <Button type="button" variant="ink" className="w-full" disabled={isLoading || !userBankApp} onClick={handleOpenBankApp}>
+        <Smartphone /> {isLoading ? "Đang tìm app ngân hàng…" : userBankApp ? `Mở ${userBankApp.appName} để chuyển` : "Không tìm thấy app ngân hàng của bạn"}
+      </Button>
     </div>
   );
 }

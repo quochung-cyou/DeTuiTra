@@ -84,19 +84,19 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData, defaultUserI
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>
-        {trigger || <Button className="flex items-center gap-1 bg-emerald-600 text-white hover:bg-emerald-700">Trả tiền</Button>}
+        {trigger || <Button variant="ink">Trả tiền</Button>}
       </SheetTrigger>
       <SheetContent className="flex h-full w-full flex-col overflow-hidden p-0 sm:max-w-md">
-        <div className="border-b px-6 pb-2 pt-6">
+        <div className="shrink-0 border-b bg-background px-5 pb-3 pt-8">
           <SheetHeader>
             <SheetTitle>Trả tiền</SheetTitle>
             <SheetDescription>Trả tiền cho thành viên trong quỹ {fund.name}</SheetDescription>
           </SheetHeader>
         </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-4">
+        <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-4">
           {currentUser && (
-            <div className="rounded-lg border bg-muted/50 p-4">
+            <div className="rounded-[24px] bg-card p-4 shadow-soft">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div className="flex min-w-0 flex-1 basis-40 items-center gap-2">
                   <Avatar className="h-10 w-10 shrink-0">
@@ -127,7 +127,7 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData, defaultUserI
                 return (
                   <Button
                     key={user.id} type="button" variant={on ? "default" : "outline"}
-                    className="relative flex h-auto min-w-0 items-center justify-start gap-2 whitespace-normal py-2 text-left"
+                    className="relative flex h-auto min-w-0 items-center justify-start gap-2 whitespace-normal rounded-2xl py-2.5 text-left"
                     onClick={() => choose(user)}
                   >
                     <Avatar className="h-8 w-8 shrink-0">
@@ -151,10 +151,10 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData, defaultUserI
           {valid && <ReturnSummary to={selectedUser} me={currentUser} amount={amount} onShowQR={() => setShowQRCode(true)} />}
         </div>
 
-        <div className="mt-auto border-t px-6 py-4">
+        <div className="mt-auto shrink-0 border-t bg-background px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="flex justify-between">
-            <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Hủy</Button>
-            <Button type="button" onClick={handleSubmit} disabled={!valid}>Trả tiền</Button>
+            <Button type="button" size="lg" variant="outline" onClick={() => setIsOpen(false)}>Hủy</Button>
+            <Button type="button" size="lg" className="px-8" onClick={handleSubmit} disabled={!valid}>Trả tiền</Button>
           </div>
         </div>
       </SheetContent>

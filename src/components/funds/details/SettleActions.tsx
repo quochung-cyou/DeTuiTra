@@ -41,7 +41,7 @@ export function SettleActions({ fund, from, to, amount, balances, toName }: Read
         </Button>
       )}
       {target && hasQr && qrFor && (
-        <QRCodeDisplay user={target} amount={Math.round(amount)} description={desc} isOpen onClose={() => setQrFor(null)} />
+        <QRCodeDisplay user={target} amount={Math.round(amount)} description={desc} isOpen payer={iPay} onClose={() => setQrFor(null)} />
       )}
     </div>
   );
