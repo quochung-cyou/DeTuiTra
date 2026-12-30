@@ -4,12 +4,14 @@ export interface User {
   displayName: string;
   email: string;
   photoURL: string;
-  bankAccount?: {
-    accountNumber: string;
-    bankCode: string;
-    bankName: string;
-    accountName?: string;
-  };
+  bankAccount?: BankAccount;
+}
+
+export interface BankAccount {
+  accountNumber: string;
+  bankCode: string;
+  bankName: string;
+  accountName?: string;
 }
 
 export interface Fund {
