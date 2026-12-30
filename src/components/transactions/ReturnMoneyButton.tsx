@@ -16,10 +16,13 @@ interface ReturnMoneyButtonProps {
   fund: Fund;
   trigger?: React.ReactNode;
   fundBalanceData?: { userId: string; amount: number }[];
+  /** open with this person (and amount) already chosen, e.g. from the settlement list */
+  defaultUserId?: string;
+  defaultAmount?: number;
 }
 
 /** "I paid someone back": pick who, the amount (with suggestions from the balances), and it is recorded as a two-line transaction. */
-export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<ReturnMoneyButtonProps>) {
+export function ReturnMoneyButton({ fund, trigger, fundBalanceData, defaultUserId, defaultAmount }: Readonly<ReturnMoneyButtonProps>) {
   const { createTransaction, currentUser, getUserById, calculateBalances } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -41,6 +44,15 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<R
     setSelectedUser(user);
     const best = suggestReturnAmounts(myBalance, balanceOf(user.id), user.displayName)[0];
     if (best?.best && !amount) setAmount(String(best.amount));
+  };
+
+  const onOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    const preset = open && defaultUserId ? getUserById(defaultUserId) : undefined;
+    if (preset) {
+      setSelectedUser(preset);
+      if (defaultAmount && defaultAmount > 0) setAmount(String(Math.round(defaultAmount)));
+    }
   };
 
   const handleSubmit = async () => {
@@ -70,7 +82,7 @@ export function ReturnMoneyButton({ fund, trigger, fundBalanceData }: Readonly<R
   const valid = !!selectedUser && parseInt(amount) > 0;
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+    <Sheet open={isOpen} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>
         {trigger || <Button className="flex items-center gap-1 bg-emerald-600 text-white hover:bg-emerald-700">Trả tiền</Button>}
       </SheetTrigger>

@@ -6,6 +6,7 @@ import { useShortNames } from "@/hooks/useShortNames";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { suggestSettlements } from "@/utils/settlements";
+import { SettleActions } from "./SettleActions";
 import type { Fund } from "@/types";
 import type { DateRange } from "./TransactionFilters";
 
@@ -31,13 +32,16 @@ export function BalancesTab({ fund, balances, query, range }: Props) {
         <p className="mb-3 text-[13px] text-muted-foreground">{transfers.length ? `Chỉ cần ${transfers.length} lần chuyển để mọi người huề nhau.` : "Mọi người đã huề nhau 🎉"}</p>
         <ul className="space-y-2">
           {transfers.map((t) => (
-            <li key={`${t.from}-${t.to}`} className={cn("flex items-center gap-2 rounded-2xl p-3.5", t.from === currentUser?.id ? "bg-tint-pink" : t.to === currentUser?.id ? "bg-tint-green" : "bg-card shadow-soft")}>
-              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-medium">
-                <span className="min-w-0 break-words">{name(t.from)}</span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 break-words">{name(t.to)}</span>
-              </span>
-              <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold num">{formatVND(t.amount)}</span>
+            <li key={`${t.from}-${t.to}`} className={cn("rounded-2xl p-3.5", t.from === currentUser?.id ? "bg-tint-pink" : t.to === currentUser?.id ? "bg-tint-green" : "bg-card shadow-soft")}>
+              <div className="flex items-center gap-2">
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-medium">
+                  <span className="min-w-0 break-words">{name(t.from)}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 break-words">{name(t.to)}</span>
+                </span>
+                <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold num">{formatVND(t.amount)}</span>
+              </div>
+              <SettleActions fund={fund} from={t.from} to={t.to} amount={t.amount} balances={balances} toName={name(t.to)} />
             </li>
           ))}
         </ul>
