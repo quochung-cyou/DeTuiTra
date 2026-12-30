@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/context/AppContext";
-import { inviteEmailToFund } from "@/firebase/userService";
+import { inviteEmailToFund } from "@/firebase/userInviteService";
 import type { Fund } from "@/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -9,8 +9,6 @@ import {
   setDoc, 
   updateDoc, 
   serverTimestamp,
-  arrayUnion,
-  deleteDoc,
   documentId} from 'firebase/firestore';
 import { User } from '@/types';
 import { User as FirebaseUser } from 'firebase/auth';
@@ -191,23 +189,6 @@ export const getUserById = async (userId: string): Promise<User | null> => {
 };
 
 /**
- * Get a single user by ID synchronously from cache only
- * This is used when you know the user should already be loaded
- * @param userId User ID
- * @returns User data or null if not in cache
- */
-export const getUserByIdFromCache = (userId: string): User | null => {
-  if (!userId) return null;
-  
-  const cachedData = userCache.get(userId);
-  if (cachedData && (Date.now() - cachedData.timestamp) < CACHE_EXPIRATION) {
-    return cachedData.user;
-  }
-  
-  return null;
-};
-
-/**
  * Create or update a user record in Firestore
  * @param user User data
  * @returns The created/updated user
@@ -279,63 +260,6 @@ export const saveUser = async (user: User): Promise<User> => {
  * @returns Current user or null if not authenticated
  */
 /**
- * Get the current authenticated user from Firestore (uses batch getUsersByIds internally)
- * @returns Current user data or null if not authenticated
- */
-export const getCurrentFirestoreUser = async (): Promise<User | null> => {
-  try {
-    const currentUser = auth.currentUser;
-    
-    if (!currentUser) {
-      return null;
-    }
-    
-    // Use batch function for consistency  
-    const usersMap = await getUsersByIds([currentUser.uid]);
-    const user = usersMap.get(currentUser.uid);
-    
-    if (user) {
-      // User exists, update login timestamp
-      await updateDoc(doc(db, USERS_COLLECTION, currentUser.uid), {
-        lastLoginAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-      
-      // If Firebase Auth has newer info, update Firestore
-      if (currentUser.displayName !== user.displayName ||
-          currentUser.email !== user.email ||
-          currentUser.photoURL !== user.photoURL) {
-        
-        const updatedUser: User = {
-          ...user,
-          displayName: currentUser.displayName || user.displayName,
-          email: currentUser.email || user.email,
-          photoURL: currentUser.photoURL || user.photoURL
-        };
-        
-        await saveUser(updatedUser);
-        return updatedUser;
-      }
-      
-      return user;
-    }
-    
-    // If user doesn't exist in Firestore, create a new record
-    const newUser: User = {
-      id: currentUser.uid,
-      displayName: currentUser.displayName || 'User',
-      email: currentUser.email || '',
-      photoURL: currentUser.photoURL || '',
-    };
-    
-    return await saveUser(newUser);
-  } catch (error) {
-    console.error('Error getting current Firestore user:', error);
-    throw error;
-  }
-};
-
-/**
  * Sync a Firebase Auth user with Firestore
  * This should be called when a user signs in
  * @param firebaseUser Firebase Auth user
@@ -405,116 +329,5 @@ export const syncUserWithFirestore = async (firebaseUser: FirebaseUser): Promise
       };
     }
     throw error;
-  }
-};
-
-/**
- * Add a user to a fund by email
- * @param fundId Fund ID
- * @param email Email of the user to add
- * @returns True if successful, false if user not found
- */
-export const addUserToFundByEmail = async (fundId: string, email: string): Promise<boolean> => {
-  try {
-    if (!fundId || !email) {
-      throw new Error('Cần có mã quỹ và email');
-    }
-    
-    // Security check: Ensure current user is authenticated
-    const currentAuthUser = auth.currentUser;
-    if (!currentAuthUser) {
-      console.warn('Security warning: User must be authenticated to add members');
-      return false;
-    }
-    
-    // Find user by email
-    const user = await findUserByEmail(email);
-    
-    if (!user) {
-      // If user doesn't exist in our system yet, we could implement an invitation system here
-      // For now, just return false
-      return false;
-    }
-    
-    try {
-      // Get fund reference
-      const fundRef = doc(db, 'funds', fundId);
-      const fundDoc = await getDoc(fundRef);
-      
-      if (!fundDoc.exists()) {
-        throw new Error('Không tìm thấy quỹ');
-      }
-      
-      const fundData = fundDoc.data();
-      const members = fundData.members || [];
-      
-      // Security check: Ensure current user is a member of the fund
-      if (!members.includes(currentAuthUser.uid)) {
-        console.warn('Security warning: Current user is not a member of this fund');
-        return false;
-      }
-      
-      // Check if user is already a member
-      if (members.includes(user.id)) {
-        return true; // Already a member, consider it success
-      }
-      
-      // Add user to fund members
-      await updateDoc(fundRef, {
-        members: [...members, user.id],
-        updatedAt: serverTimestamp()
-      });
-      
-      return true;
-    } catch (permissionError) {
-      console.warn('Permission error when adding user to fund:', permissionError);
-      return false;
-    }
-  } catch (error) {
-    console.error('Error adding user to fund by email:', error);
-    return false; // Return false instead of throwing to prevent app crashes
-  }
-};
-
-
-
-
-const inviteRef = (email: string) => doc(db, 'invites', email.trim().toLowerCase());
-
-/**
- * Remember an invitation for someone who has no account yet. When they sign in with this email,
- * `acceptPendingInvites` adds them to the fund automatically.
- */
-export const inviteEmailToFund = async (fundId: string, email: string): Promise<void> => {
-  const me = auth.currentUser;
-  if (!me) throw new Error('Chưa đăng nhập');
-  await setDoc(
-    inviteRef(email),
-    { email: email.trim().toLowerCase(), fundIds: arrayUnion(fundId), invitedBy: me.uid, updatedAt: serverTimestamp() },
-    { merge: true },
-  );
-};
-
-/** On sign-in: join every fund I was invited to by email, then clear the invitation. Never throws. */
-export const acceptPendingInvites = async (uid: string, email: string | null): Promise<string[]> => {
-  if (!email) return [];
-  try {
-    const ref = inviteRef(email);
-    const snap = await getDoc(ref);
-    if (!snap.exists()) return [];
-    const joined: string[] = [];
-    for (const fundId of (snap.data().fundIds as string[]) ?? []) {
-      const fundRef = doc(db, 'funds', fundId);
-      // funds are readable by members only, so just try the update: the rules accept it only for a real, not-yet-joined invite
-      try {
-        await updateDoc(fundRef, { members: arrayUnion(uid), updatedAt: serverTimestamp() });
-        joined.push(fundId);
-      } catch { /* already a member, or the fund is gone */ }
-    }
-    await deleteDoc(ref);
-    return joined;
-  } catch (error) {
-    console.warn('acceptPendingInvites:', error);
-    return [];
   }
 };

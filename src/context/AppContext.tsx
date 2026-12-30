@@ -28,9 +28,8 @@ import {
   findUserByEmail as findUserByEmailFirestore,
   getUsersByIds as getFirestoreUsersByIds,
   syncUserWithFirestore,
-  acceptPendingInvites,
-  addUserToFundByEmail
 } from "@/firebase/userService";
+import { acceptPendingInvites, addUserToFundByEmail } from '@/firebase/userInviteService';
 import { calculateTransactionSplits } from "@/utils/transactionUtils";
 
 interface AppContextType {
